@@ -33,6 +33,7 @@ export function LoginForm() {
     <Card className="p-5">
       <h1 className="font-display text-2xl uppercase">Take the field</h1>
       {notice === "password-updated" && <p className="mt-2 rounded-lg bg-ok/10 p-3 text-sm text-ok">Password updated. Log in with the new one.</p>}
+      {notice === "link-expired" && <p className="mt-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">That link expired or was already used. Request a fresh one from &ldquo;Forgot password&rdquo;.</p>}
       <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
         <Field label="Email">
           {(id) => <Input id={id} type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}

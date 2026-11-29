@@ -111,6 +111,8 @@ export function loadOutbox(): Promise<void> {
       setInterval(() => void flush(), 15_000);
     }
   })();
+  // Replay anything left over from a previous visit right away.
+  void loaded.then(() => flush());
   return loaded;
 }
 

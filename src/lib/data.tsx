@@ -7,6 +7,7 @@ import {
   enqueue,
   getOutboxState,
   loadOutbox,
+  flush,
   onOpSuccess,
   subscribe,
   type Op,
@@ -65,6 +66,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       setAuth({ user: session?.user ?? null, loading: false });
       if (event === "SIGNED_OUT") qc.clear();
+      // A queue left by this account (e.g. before re-login) can go out now.
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") void flush();
     });
     return () => {
       off();
