@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Mean Joe design tokens
+   Black + gold, field green, chalk white. Category colors are fixed across views.
+   ========================================================================== */
+:root {
+  --bg: #f4f2ec;
+  --surface: #ffffff;
+  --surface-2: #eeebe3;
+  --text: #15140f;
+  --muted: #6b675c;
+  --border: #dcd7ca;
+  --gold: #f2a900;
+  --gold-strong: #c98c00;
+  --on-gold: #15140f;
+  --field: #1d6b3a;
+  --danger: #c4372b;
+  --ok: #1f8f4e;
+
+  --c-workouts: #e09a00;
+  --c-diet: #1f8f4e;
+  --c-water: #1f74d6;
+  --c-reading: #7b4fd6;
+  --c-photo: #e0582b;
+
+  --radius: 18px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.05);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0c0d;
+    --surface: #17171a;
+    --surface-2: #222226;
+    --text: #f3f1ea;
+    --muted: #a09c90;
+    --border: #2e2e33;
+    --gold: #ffb81c;
+    --gold-strong: #ffc94d;
+    --on-gold: #15140f;
+    --field: #2f9a57;
+    --danger: #ff6b5e;
+    --ok: #3ccf7a;
+    --c-workouts: #ffb81c;
+    --c-diet: #3ccf7a;
+    --c-water: #4ea2ff;
+    --c-reading: #a585ff;
+    --c-photo: #ff7d52;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0c0d;
+  --surface: #17171a;
+  --surface-2: #222226;
+  --text: #f3f1ea;
+  --muted: #a09c90;
+  --border: #2e2e33;
+  --gold: #ffb81c;
+  --gold-strong: #ffc94d;
+  --on-gold: #15140f;
+  --field: #2f9a57;
+  --danger: #ff6b5e;
+  --ok: #3ccf7a;
+  --c-workouts: #ffb81c;
+  --c-diet: #3ccf7a;
+  --c-water: #4ea2ff;
+  --c-reading: #a585ff;
+  --c-photo: #ff7d52;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-gold: var(--gold);
+  --color-gold-strong: var(--gold-strong);
+  --color-on-gold: var(--on-gold);
+  --color-field: var(--field);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-workouts: var(--c-workouts);
+  --color-diet: var(--c-diet);
+  --color-water: var(--c-water);
+  --color-reading: var(--c-reading);
+  --color-photo: var(--c-photo);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-oswald);
+  --radius-card: var(--radius);
+  --shadow-card: var(--shadow);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+/* Jersey-style numerals */
+.font-display {
+  font-family: var(--font-oswald), Impact, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* Field yard-line texture used behind hero areas */
+.yardlines {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 1px),
+    color-mix(in srgb, var(--text) 7%, transparent) calc(10% - 1px) 10%
+  );
+}
+
+input,
+textarea,
+select {
+  font-size: 16px; /* prevents iOS zoom on focus */
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@keyframes mj-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes mj-fade-up {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.animate-pop { animation: mj-pop 320ms cubic-bezier(.2,.9,.3,1.2) both; }
+.animate-fade-up { animation: mj-fade-up 220ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
