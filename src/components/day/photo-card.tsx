@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { DayActions } from "@/lib/day-actions";
 import type { CategoryStatus } from "@/lib/rules";
 import type { ProgressPhoto } from "@/lib/types";
@@ -25,7 +26,12 @@ export function PhotoCard({ photos, mood, status, actions }: { photos: ProgressP
           />
         ))}
       </div>
-      <p className="-mt-2 text-xs text-muted">Private to you. Never shared, never public.</p>
+      <div className="-mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+        <p>Private to you. Never shared, never public.</p>
+        <Link href="/photos" className="min-h-9 shrink-0 content-center underline-offset-4 hover:underline">
+          Film room →
+        </Link>
+      </div>
       <div>
         <p className="mb-1.5 text-sm font-medium">Mood</p>
         <div className="mb-2 flex flex-wrap gap-1.5">

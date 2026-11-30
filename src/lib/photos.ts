@@ -57,3 +57,31 @@ export function usePhotoUrl(path: string | null | undefined) {
   });
   return { url: local ?? q.data, loading: !!path && !local && q.isLoading, error: q.error };
 }
+
+/**
+ * Signed URLs for many private photos in one request (timeline / compare).
+ * Pending uploads resolve to their local blob instead.
+ */
+export function usePhotoUrls(paths: string[]) {
+  const remote = [...new Set(paths.filter((p) => !pendingBlobUrl(p)))].sort();
+  const q = useQuery({
+    queryKey: ["signed-batch", remote],
+    enabled: remote.length > 0,
+    staleTime: 50 * 60_000,
+    gcTime: 55 * 60_000,
+    retry: 3,
+    queryFn: async () => {
+      const { data, error } = await supabase().storage.from(PHOTO_BUCKET).createSignedUrls(remote, 3600);
+      if (error) throw new Error(error.message);
+      const out: Record<string, string> = {};
+      for (const d of data) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+      return out;
+    },
+  });
+  return {
+    url: (path: string | null | undefined) => (path ? (pendingBlobUrl(path) ?? q.data?.[path]) : undefined),
+    loading: q.isLoading && remote.length > 0,
+    error: q.error,
+    refetch: q.refetch,
+  };
+}

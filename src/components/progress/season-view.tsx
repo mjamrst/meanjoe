@@ -1,44 +1,18 @@
 "use client";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useChallenge } from "../app-shell";
-import { useChallenges } from "@/lib/data";
 import { dateForDayNumber } from "@/lib/dates";
 import { lastDate } from "@/lib/stats";
 import { trophyCase, type TrophyCase } from "@/lib/badges";
 import { CATEGORIES, type Challenge } from "@/lib/types";
-import { Bar, cx, ErrorState, LoadingScreen, ProgressRing } from "../ui";
+import Link from "next/link";
+import { Bar, BookIcon, CameraIcon, cx, ErrorState, LoadingScreen, ProgressRing } from "../ui";
 import { CATEGORY_META } from "../day/category-card";
-import { DayTile, Legend, PageHeader, shortDate, Stat, useSeason } from "./shared";
+import { DayTile, Legend, PageHeader, shortDate, Stat, useSeason, usePickedChallenge } from "./shared";
 
 export function SeasonView() {
-  const active = useChallenge();
-  const all = useChallenges();
-  const router = useRouter();
-  const path = usePathname();
-  const params = useSearchParams();
-  const list = all.data ?? [active];
-  const picked = list.find((c) => c.id === params.get("c")) ?? active;
-
+  const { picked, picker } = usePickedChallenge();
   return (
     <div className="flex flex-col gap-4">
-      {list.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none]" role="tablist" aria-label="Seasons">
-          {list.map((c) => (
-            <button
-              key={c.id}
-              role="tab"
-              aria-selected={c.id === picked.id}
-              onClick={() => router.replace(c.id === active.id ? path : `${path}?c=${c.id}`, { scroll: false })}
-              className={cx(
-                "shrink-0 rounded-full px-4 py-2 text-sm font-medium",
-                c.id === picked.id ? "bg-gold text-on-gold" : "bg-surface-2 text-muted",
-              )}
-            >
-              {c.name} · {c.status === "active" ? "now" : shortDate(c.start_date)}
-            </button>
-          ))}
-        </div>
-      )}
+      {picker}
       <Season key={picked.id} challenge={picked} />
     </div>
   );
@@ -60,6 +34,27 @@ function Season({ challenge }: { challenge: Challenge }) {
   return (
     <>
       <PageHeader eyebrow={`${shortDate(challenge.start_date)} – ${shortDate(lastDate(challenge))} · ${status}`} title={challenge.name} />
+
+      <nav className="grid grid-cols-2 gap-2" aria-label="More from this season">
+        <Link href={challenge.status === "active" ? "/photos" : `/photos?c=${challenge.id}`} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface p-3 shadow-card transition active:scale-[0.98]">
+          <span className="grid size-10 place-items-center rounded-xl" style={{ background: "color-mix(in srgb, var(--c-photo) 15%, transparent)", color: "var(--c-photo)" }}>
+            <CameraIcon className="size-5" />
+          </span>
+          <span>
+            <span className="block font-semibold leading-tight">Film room</span>
+            <span className="block text-xs text-muted">Timeline & compare</span>
+          </span>
+        </Link>
+        <Link href="/passages" className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface p-3 shadow-card transition active:scale-[0.98]">
+          <span className="grid size-10 place-items-center rounded-xl" style={{ background: "color-mix(in srgb, var(--c-reading) 15%, transparent)", color: "var(--c-reading)" }}>
+            <BookIcon className="size-5" />
+          </span>
+          <span>
+            <span className="block font-semibold leading-tight">Passages</span>
+            <span className="block text-xs text-muted">By book</span>
+          </span>
+        </Link>
+      </nav>
 
       <section className="flex items-center gap-5 rounded-card bg-surface p-4 shadow-[var(--shadow)]">
         <ProgressRing value={s.daysComplete / N} size={112} stroke={11}>

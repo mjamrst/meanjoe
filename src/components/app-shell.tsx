@@ -66,7 +66,7 @@ function BottomNav({ path }: { path: string }) {
     { href: "/", label: "Today", icon: HomeIcon, active: path === "/" || path.startsWith("/day/") },
     { href: "/week", label: "Week", icon: WeekIcon, active: path === "/week" },
     { href: "/month", label: "Month", icon: CalendarIcon, active: path === "/month" },
-    { href: "/season", label: "Season", icon: GridIcon, active: path === "/season" },
+    { href: "/season", label: "Season", icon: GridIcon, active: path === "/season" || path === "/photos" || path === "/passages" },
     { href: "/settings", label: "Playbook", icon: GearIcon, active: path === "/settings" },
   ];
   return (

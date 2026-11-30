@@ -61,9 +61,14 @@ export function ReadingCard({ day, lastBookId, status, actions }: { day: DayRow 
       <Field label="Today's takeaway" hint="A passage, idea, or concept worth keeping.">
         {(id) => <Textarea id={id} rows={3} maxLength={5000} value={passage.value} onChange={(e) => passage.onChange(e.target.value)} onBlur={passage.flush} />}
       </Field>
-      <Link href="/settings#books" className="-mt-2 text-xs text-muted underline-offset-4 hover:underline">
-        Manage books
-      </Link>
+      <div className="-mt-2 flex justify-between text-xs text-muted">
+        <Link href="/passages" className="min-h-9 content-center underline-offset-4 hover:underline">
+          All passages →
+        </Link>
+        <Link href="/settings#books" className="min-h-9 content-center underline-offset-4 hover:underline">
+          Manage books
+        </Link>
+      </div>
       <AddBook
         open={adding}
         onClose={() => setAdding(false)}

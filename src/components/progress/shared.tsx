@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useChallenge } from "../app-shell";
 import { useCallback, useMemo, type ReactNode } from "react";
-import { useChallengeData } from "@/lib/data";
+import { useChallengeData, useChallenges } from "@/lib/data";
 import { formatLong, todayIn } from "@/lib/dates";
 import { bundlesByDate } from "@/lib/overlay";
 import { cellFor, summarize, type DayCell, type DayState } from "@/lib/stats";
@@ -187,4 +189,32 @@ export function Stat({ value, label, accent }: { value: ReactNode; label: string
 
 export function shortDate(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/** Active challenge by default; `?c=<id>` picks a past one. Renders chips when there's a choice. */
+export function usePickedChallenge() {
+  const active = useChallenge();
+  const all = useChallenges();
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const list = all.data ?? [active];
+  const picked = list.find((c) => c.id === params.get("c")) ?? active;
+  const picker =
+    list.length > 1 ? (
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none]" role="tablist" aria-label="Seasons">
+        {list.map((c) => (
+          <button
+            key={c.id}
+            role="tab"
+            aria-selected={c.id === picked.id}
+            onClick={() => router.replace(c.id === active.id ? path : `${path}?c=${c.id}`, { scroll: false })}
+            className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-medium", c.id === picked.id ? "bg-gold text-on-gold" : "bg-surface-2 text-muted")}
+          >
+            {c.name} · {c.status === "active" ? "now" : shortDate(c.start_date)}
+          </button>
+        ))}
+      </div>
+    ) : null;
+  return { picked, picker };
 }
