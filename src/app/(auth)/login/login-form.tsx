@@ -45,11 +45,17 @@ export function LoginForm() {
           Log in
         </Button>
       </form>
-      <div className="mt-4 flex justify-between text-sm">
+      <div className="mt-4 text-center text-sm">
         <Link href="/forgot-password" className="text-muted underline-offset-4 hover:underline">
           Forgot password?
         </Link>
-        <Link href="/signup" className="font-semibold text-gold-strong underline-offset-4 hover:underline">
+      </div>
+      <div className="mt-5 border-t border-border pt-5 text-center">
+        <p className="mb-2 text-sm text-muted">New here? Got an invite code?</p>
+        <Link
+          href="/signup"
+          className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-gold font-semibold text-gold-strong transition active:scale-[0.98]"
+        >
           Join the team
         </Link>
       </div>

@@ -201,6 +201,12 @@ describe("streaks", () => {
     expect(firstMissedDay(new Set(days(3)), start, addDays(start, 3))).toBeNull();
     expect(firstMissedDay(new Set(), start, start)).toBeNull();
   });
+  it("skips days the user chose to keep counting past, but still flags later misses", () => {
+    const complete = new Set([start, addDays(start, 2), addDays(start, 3)]);
+    const today = addDays(start, 6);
+    expect(firstMissedDay(complete, start, today)).toBe(addDays(start, 1));
+    expect(firstMissedDay(complete, start, today, new Set([addDays(start, 1)]))).toBe(addDays(start, 4));
+  });
 });
 
 describe("dates", () => {

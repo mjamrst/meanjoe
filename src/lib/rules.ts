@@ -176,10 +176,18 @@ export function longestStreak(completeDates: Set<string>, startDate: string, end
   return best;
 }
 
-/** Earliest past day (before today, inside the challenge) that is not complete. */
-export function firstMissedDay(completeDates: Set<string>, startDate: string, today: string): string | null {
+/**
+ * Earliest past day (before today, inside the challenge) that is not complete and that
+ * the user hasn't already chosen to "keep counting" past.
+ */
+export function firstMissedDay(
+  completeDates: Set<string>,
+  startDate: string,
+  today: string,
+  acknowledged: Set<string> = new Set(),
+): string | null {
   for (let d = startDate; d < today; d = addDays(d, 1)) {
-    if (!completeDates.has(d)) return d;
+    if (!completeDates.has(d) && !acknowledged.has(d)) return d;
   }
   return null;
 }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useChallenge } from "../app-shell";
-import { useChallengeData } from "@/lib/data";
+import { useCelebrationsSeen, useChallengeData } from "@/lib/data";
 import { useDayActions } from "@/lib/day-actions";
 import { addDays, dayNumberFor, formatLong, todayIn } from "@/lib/dates";
 import { bundlesByDate, emptyBundle } from "@/lib/overlay";
@@ -23,6 +23,11 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
   const date = dateProp ?? today;
   const isToday = date === today;
   const cd = useChallengeData(challenge.id);
+  const seen = useCelebrationsSeen(challenge.id);
+  const acknowledged = useMemo(
+    () => new Set((seen.data ?? []).filter((s) => s.key.startsWith("keep-going:")).map((s) => s.key.slice("keep-going:".length))),
+    [seen.data],
+  );
 
   const bundles = useMemo(() => (cd.data ? bundlesByDate(cd.data) : null), [cd.data]);
   const bundle = bundles?.get(date) ?? emptyBundle(date);
@@ -49,7 +54,9 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
   const after = n > N;
   const future = date > today;
   const streak = currentStreak(completeDates, today, challenge.start_date);
-  const missed = isToday ? firstMissedDay(completeDates, challenge.start_date, today) : null;
+  // Look for misses only inside the challenge (up to the day after its last day).
+  const missCutoff = today < addDays(challenge.start_date, N) ? today : addDays(challenge.start_date, N);
+  const missed = isToday && seen.data ? firstMissedDay(completeDates, challenge.start_date, missCutoff, acknowledged) : null;
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
   const canPrev = dayNumberFor(challenge.start_date, prev) >= 1;

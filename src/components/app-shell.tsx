@@ -5,7 +5,7 @@ import { createContext, use, useEffect, type ReactNode } from "react";
 import { useActiveChallenge, useAuth, useMember, useOutbox } from "@/lib/data";
 import { retryFailed, discardFailed } from "@/lib/outbox";
 import type { Challenge } from "@/lib/types";
-import { Button, CloudOffIcon, cx, ErrorState, GearIcon, HomeIcon, LoadingScreen, Spinner } from "./ui";
+import { Button, CalendarIcon, CloudOffIcon, cx, ErrorState, GearIcon, GridIcon, HomeIcon, LoadingScreen, Spinner, WeekIcon } from "./ui";
 
 const ChallengeContext = createContext<Challenge | null>(null);
 /** The active challenge. Only usable inside screens that require one. */
@@ -64,13 +64,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 function BottomNav({ path }: { path: string }) {
   const items = [
     { href: "/", label: "Today", icon: HomeIcon, active: path === "/" || path.startsWith("/day/") },
+    { href: "/week", label: "Week", icon: WeekIcon, active: path === "/week" },
+    { href: "/month", label: "Month", icon: CalendarIcon, active: path === "/month" },
+    { href: "/season", label: "Season", icon: GridIcon, active: path === "/season" },
     { href: "/settings", label: "Playbook", icon: GearIcon, active: path === "/settings" },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/90 backdrop-blur pb-safe">
       <div className="mx-auto flex max-w-xl">
         {items.map(({ href, label, icon: Icon, active }) => (
-          <Link key={href} href={href} className={cx("flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium", active ? "text-gold-strong" : "text-muted")}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-gold-strong" : "text-muted")}>
             <Icon className="size-6" />
             {label}
           </Link>
