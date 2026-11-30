@@ -12,7 +12,10 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
   const write = useWrite();
   const { user } = useAuth();
   const key = cdKey(challenge.id);
-  const dayId = () => stableId(challenge.id, date);
+  // Prefer the id of the row that already exists; derive a stable one for new days so
+  // two devices creating the same day offline converge on one row.
+  const dayId = async () => bundle.day?.id ?? stableId(challenge.id, date);
+  const mealId = async (d: string, meal: MealKind) => bundle.meals.find((m) => m.meal === meal)?.id ?? stableId(d, meal);
 
   const base = async () => ({ id: await dayId(), challenge_id: challenge.id, date, day_number: dayNumberFor(challenge.start_date, date) });
 
@@ -45,7 +48,7 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
 
     async saveMealNotes(meal: MealKind, notes: string) {
       const d = await dayId();
-      await withDay([{ kind: "upsert", table: "meals", row: { id: await stableId(d, meal), day_id: d, meal, notes } }]);
+      await withDay([{ kind: "upsert", table: "meals", row: { id: await mealId(d, meal), day_id: d, meal, notes } }]);
     },
     async setMealPhoto(meal: MealKind, blob: Blob | null) {
       const d = await dayId();
@@ -56,7 +59,7 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
         path = photoPath(user!.id, challenge.id, date, `meal-${meal}`);
         ops.push({ kind: "upload", path, blob, contentType: "image/jpeg" });
       }
-      ops.push({ kind: "upsert", table: "meals", row: { id: await stableId(d, meal), day_id: d, meal, photo_path: path } });
+      ops.push({ kind: "upsert", table: "meals", row: { id: await mealId(d, meal), day_id: d, meal, photo_path: path } });
       if (old) ops.push({ kind: "remove", paths: [old] });
       await withDay(ops);
     },
@@ -64,7 +67,7 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
     async setProgressPhoto(angle: PhotoAngle, blob: Blob | null) {
       const d = await dayId();
       const existing = bundle.photos.find((p) => p.angle === angle);
-      const id = await stableId(d, angle);
+      const id = existing?.id ?? (await stableId(d, angle));
       const ops: Op[] = [];
       if (blob) {
         const path = photoPath(user!.id, challenge.id, date, angle);

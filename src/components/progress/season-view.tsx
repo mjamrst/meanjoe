@@ -4,6 +4,7 @@ import { useChallenge } from "../app-shell";
 import { useChallenges } from "@/lib/data";
 import { dateForDayNumber } from "@/lib/dates";
 import { lastDate } from "@/lib/stats";
+import { trophyCase, type TrophyCase } from "@/lib/badges";
 import { CATEGORIES, type Challenge } from "@/lib/types";
 import { Bar, cx, ErrorState, LoadingScreen, ProgressRing } from "../ui";
 import { CATEGORY_META } from "../day/category-card";
@@ -44,7 +45,7 @@ export function SeasonView() {
 }
 
 function Season({ challenge }: { challenge: Challenge }) {
-  const { cd, today, now, frozen, summary, cell } = useSeason(challenge);
+  const { cd, today, now, frozen, summary, cell, bundles } = useSeason(challenge);
   if (cd.isLoading || !summary) return cd.error ? <div className="pt-6"><ErrorState message={cd.error.message} onRetry={() => void cd.refetch()} /></div> : <LoadingScreen label="Pulling the film…" />;
 
   const N = challenge.length_days;
@@ -97,6 +98,8 @@ function Season({ challenge }: { challenge: Challenge }) {
         </div>
       </section>
 
+      {bundles && <TrophyShelf t={trophyCase(challenge, bundles, today)} />}
+
       <section className="rounded-card bg-surface p-4 shadow-[var(--shadow)]">
         <h2 className="mb-3 font-display text-lg uppercase tracking-wide">Hit rate</h2>
         <ul className="flex flex-col gap-3">
@@ -125,5 +128,66 @@ function Season({ challenge }: { challenge: Challenge }) {
         </div>
       </section>
     </>
+  );
+}
+
+function TrophyShelf({ t }: { t: TrophyCase }) {
+  return (
+    <section className="rounded-card bg-surface p-4 shadow-[var(--shadow)]" aria-labelledby="trophy-case">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 id="trophy-case" className="font-display text-lg uppercase tracking-wide">
+          Trophy case
+        </h2>
+        <span className="text-sm text-muted">{t.earnedCount} earned</span>
+      </div>
+
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Milestones</h3>
+      <ul className="grid grid-cols-5 gap-2">
+        {t.milestones.map((m) => (
+          <Trophy key={m.id} emoji={m.emoji} name={m.name} sub={`Day ${m.day}`} earned={m.earned} desc={m.desc} />
+        ))}
+      </ul>
+
+      <h3 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-widest text-muted">Streaks</h3>
+      <ul className="grid grid-cols-5 gap-2">
+        {t.streaks.map((s) => (
+          <Trophy key={s.id} emoji={s.emoji} name={s.name} sub={`${s.days} straight`} earned={s.earned} desc={s.desc} />
+        ))}
+      </ul>
+
+      <h3 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-widest text-muted">Daily hardware</h3>
+      <ul className="grid grid-cols-2 gap-2">
+        {t.dayBadges.map((b) => (
+          <li key={b.id} className={cx("flex items-center gap-2 rounded-xl p-2", b.count ? "bg-surface-2" : "bg-surface-2/40 text-muted")}>
+            <span aria-hidden className={cx("text-2xl", !b.count && "opacity-30 grayscale")}>{b.emoji}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{b.name}</span>
+              <span className="block truncate text-[11px] text-muted">{b.desc}</span>
+            </span>
+            <span className={cx("font-display text-lg font-bold", b.count ? "text-gold-strong" : "text-muted")} aria-label={`earned ${b.count} times`}>
+              ×{b.count}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Trophy({ emoji, name, sub, earned, desc }: { emoji: string; name: string; sub: string; earned: boolean; desc: string }) {
+  return (
+    <li title={desc} aria-label={`${name}: ${earned ? "earned" : "locked"}. ${desc}`} className="flex flex-col items-center text-center">
+      <span
+        aria-hidden
+        className={cx(
+          "grid size-14 place-items-center rounded-full text-2xl",
+          earned ? "bg-gold/20 ring-2 ring-gold" : "bg-surface-2 opacity-40 grayscale",
+        )}
+      >
+        {earned ? emoji : "🔒"}
+      </span>
+      <span className={cx("mt-1 text-[11px] font-semibold leading-tight", !earned && "text-muted")}>{name}</span>
+      <span className="text-[10px] text-muted">{sub}</span>
+    </li>
   );
 }

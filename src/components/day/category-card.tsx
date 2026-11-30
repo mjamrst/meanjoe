@@ -29,14 +29,26 @@ export function CategoryCard({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(!status.done);
+  // Play the "done" burst only when the category flips to done while you watch,
+  // never on first render (so reloading a finished day stays calm).
+  const [wasDone, setWasDone] = useState(status.done);
+  const [burst, setBurst] = useState(0);
+  if (status.done !== wasDone) {
+    setWasDone(status.done);
+    if (status.done) setBurst((n) => n + 1);
+  }
   return (
-    <Card id={id} className="scroll-mt-4 overflow-hidden">
+    <Card id={id} className="relative scroll-mt-4 overflow-hidden">
+      {burst > 0 && (
+        <span key={`g${burst}`} aria-hidden className="animate-glow pointer-events-none absolute inset-0 rounded-card" style={{ boxShadow: `inset 0 0 0 3px ${color}`, background: `color-mix(in srgb, ${color} 8%, transparent)` }} />
+      )}
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 p-4 text-left">
         <span
-          className={cx("grid size-11 shrink-0 place-items-center rounded-2xl transition", status.done && "text-white")}
+          className={cx("relative grid size-11 shrink-0 place-items-center rounded-2xl transition", status.done && "text-white")}
           style={{ background: status.done ? color : `color-mix(in srgb, ${color} 15%, transparent)`, color: status.done ? undefined : color }}
         >
-          {status.done ? <CheckIcon className="size-6 animate-pop" /> : icon}
+          {status.done ? <CheckIcon key={burst} className={cx("size-6", burst > 0 && "animate-pop")} /> : icon}
+          {burst > 0 && <span key={`r${burst}`} aria-hidden className="animate-burst pointer-events-none absolute inset-0 rounded-2xl border-2" style={{ borderColor: color }} />}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">

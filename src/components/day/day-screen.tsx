@@ -1,8 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useChallenge } from "../app-shell";
-import { useCelebrationsSeen, useChallengeData } from "@/lib/data";
+import { celebrationsKey, useCelebrationsSeen, useChallengeData, useWrite } from "@/lib/data";
+import { dayBadges, milestoneFor } from "@/lib/badges";
+import { summarize } from "@/lib/stats";
+import { Celebration, type CelebrationData } from "../celebration";
 import { useDayActions } from "@/lib/day-actions";
 import { addDays, dayNumberFor, formatLong, todayIn } from "@/lib/dates";
 import { bundlesByDate, emptyBundle } from "@/lib/overlay";
@@ -44,6 +47,37 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
     const prior = cd.data?.days.filter((d) => d.date < date && d.book_id).sort((a, b) => b.date.localeCompare(a.date))[0];
     return prior?.book_id ?? null;
   }, [cd.data, date]);
+
+  // --- Celebrations -------------------------------------------------------
+  // Each won day celebrates once (across devices) via celebrations_seen.
+  const write = useWrite();
+  const [celebration, setCelebration] = useState<CelebrationData | null>(null);
+  const [handled, setHandled] = useState<{ keys: string[] } | null>(null);
+  const dayN = dayNumberFor(challenge.start_date, date);
+  const winKey = `day:${date}`;
+  const inPlay = dayN >= 1 && dayN <= challenge.length_days && date <= today;
+  const seenKeys = useMemo(() => new Set((seen.data ?? []).map((s) => s.key)), [seen.data]);
+  if (cd.data && seen.data && inPlay && status.done && !seenKeys.has(winKey) && handled?.keys[0] !== winKey) {
+    const m = milestoneFor(dayN, challenge.length_days);
+    const badges = dayBadges(bundle, status);
+    const base = { dayNumber: dayN, length: challenge.length_days, badges };
+    let data: CelebrationData = { kind: "day", ...base };
+    if (m?.final && bundles) {
+      const s = summarize(challenge, bundles, today);
+      data = { kind: "finale", ...base, milestone: m, stats: { won: s.daysComplete, longest: s.longestStreak, gallons: s.totals.waterOz / 128, pages: s.totals.pagesRead } };
+    } else if (m) data = { kind: "milestone", ...base, milestone: m };
+    setHandled({ keys: m ? [winKey, `milestone:${m.id}`] : [winKey] });
+    setCelebration(data);
+  }
+  useEffect(() => {
+    if (!handled) return;
+    void write(
+      handled.keys.map((key) => ({
+        op: { kind: "upsert" as const, table: "celebrations_seen" as const, row: { challenge_id: challenge.id, key } },
+        cacheKey: celebrationsKey(challenge.id),
+      })),
+    );
+  }, [handled, challenge.id, write]);
 
   if (cd.isLoading) return <LoadingScreen label="Loading the game plan…" />;
   if (cd.error) return <div className="pt-6"><ErrorState message={cd.error.message} onRetry={() => void cd.refetch()} /></div>;
@@ -93,6 +127,9 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
         </div>
       </header>
 
+      {celebration && <Celebration data={celebration} onClose={() => setCelebration(null)} />}
+      {inPlay && <Hardware badges={dayBadges(bundle, status)} />}
+
       {before && <p className="rounded-xl bg-surface-2 p-3 text-sm">Your challenge starts {formatLong(challenge.start_date)}. Warm up now; it counts from Day 1.</p>}
       {future && <p className="rounded-xl bg-surface-2 p-3 text-sm">That day hasn&apos;t happened yet.</p>}
       {missed && <MissedDayBanner date={missed} dayNumber={dayNumberFor(challenge.start_date, missed)} />}
@@ -134,5 +171,19 @@ function Scoreboard({ done }: { done: Record<Category, boolean> }) {
         />
       ))}
     </div>
+  );
+}
+
+function Hardware({ badges }: { badges: ReturnType<typeof dayBadges> }) {
+  if (!badges.length) return null;
+  return (
+    <ul className="-mt-1 flex flex-wrap gap-1.5" aria-label="Badges earned today">
+      {badges.map((b) => (
+        <li key={b.id} title={b.desc} className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-medium shadow-card">
+          <span aria-hidden>{b.emoji}</span>
+          {b.name}
+        </li>
+      ))}
+    </ul>
   );
 }

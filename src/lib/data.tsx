@@ -1,7 +1,7 @@
 "use client";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
-import { createContext, use, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { supabase } from "./supabase/client";
 import {
   enqueue,
@@ -112,10 +112,14 @@ function useOverlay<T>(key: readonly unknown[], server: T | undefined, table: st
 
 export function useWrite() {
   const { user } = useAuth();
-  return async (ops: Array<{ op: Op; cacheKey?: readonly unknown[] }>) => {
-    if (!user) throw new Error("Not signed in");
-    if (ops.length) await enqueue(user.id, ops);
-  };
+  const uid = user?.id;
+  return useCallback(
+    async (ops: Array<{ op: Op; cacheKey?: readonly unknown[] }>) => {
+      if (!uid) throw new Error("Not signed in");
+      if (ops.length) await enqueue(uid, ops);
+    },
+    [uid],
+  );
 }
 
 async function unwrap<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
