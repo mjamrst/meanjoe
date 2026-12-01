@@ -1,0 +1,145 @@
+# Mean Joe: How the App Is Put Together
+
+_Last updated: 2026-11-30_
+
+A plain-English map of the app, for knowing where things live and where to point Claude.
+
+---
+
+## 1. The big picture
+
+Mean Joe has five pieces:
+
+- **The app itself** is the screens and logic. It's built with **Next.js**, a popular toolkit for building websites.
+- **GitHub** (github.com/mjamrst/meanjoe) keeps the code and a history of every change, like Google Docs version history.
+- **Vercel** runs the app on the internet at meanjoe.vercel.app.
+- **Supabase** does three jobs:
+  - **The database**, where every log lives. Think of it as a set of spreadsheets, one per kind of thing: days, workouts, meals, water and so on.
+  - **Photo storage**, a private bucket of photos (`meanjoe-photos`).
+  - **Login**, which handles email, password and password resets.
+
+When you open the app on your phone, Vercel sends you the screens, and the screens talk directly to Supabase to read and save your data. Supabase checks who you are on every request, so each person only ever sees their own data.
+
+**Shared project:** this Supabase project is also used by your other app, **Margins**. Mean Joe keeps all its data in its own section, called the `meanjoe` schema (a schema is like a separate folder inside the database). Login, however, is shared between the two apps.
+
+---
+
+## 2. How the folders are organized
+
+| Folder or file | What it's for |
+|---|---|
+| `src/app/` | One folder per screen. The folder name is the web address (for example `week/` is meanjoe.vercel.app/week). These files are mostly thin wrappers that point to the real screen in `src/components/`. |
+| `src/app/(auth)/` | The login, sign-up and forgot-password screens. A folder name in parentheses doesn't appear in the web address. |
+| `src/app/(app)/join/` | The "Show your ticket" invite-code screen. |
+| `src/app/(app)/onboarding/` | First-time setup: start date and diet plan. |
+| `src/components/` | The building blocks of each screen. ("Component" just means a reusable piece of a screen.) |
+| `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. |
+| `src/components/progress/` | The Week, Month and Season views. |
+| `src/components/photos/`, `passages/` | Film room and Passages. |
+| `src/components/settings-screen.tsx` | Playbook (settings). |
+| `src/components/celebration.tsx` | The full-screen "Day won" and milestone celebrations. |
+| `src/components/ui.tsx` | Shared buttons, inputs, cards and icons. |
+| `src/lib/` | The brains, with no screens. Rules, badges, dates, stats and saving data. |
+| `src/lib/rules.ts` | **What counts as "complete"** for each category. |
+| `src/lib/badges.ts` | Badges, milestones and streak trophies. |
+| `src/lib/outbox.ts` | The save queue that holds logs made offline until they're sent. |
+| `src/app/globals.css` | Colors, theme and animations. |
+| `src/proxy.ts` | The doorman: sends signed-out visitors to the login screen. |
+| `supabase/migrations/` | The database blueprint. A "migration" is a recorded, step-by-step change to the database's structure. |
+| `public/sw.js` | The service worker, a helper that lets the app open offline. |
+| `scripts/` | One-off tools: the privacy test (`rls-test`) and the app-icon maker. |
+| `*.test.ts` files | Automatic checks that the rules, badges and stats still work. |
+| Everything else at the top level | Setup and configuration. You won't need to touch it. |
+
+---
+
+## 3. "If I want to change X, look here"
+
+| Change | Where |
+|---|---|
+| Wording, labels, button text | In the file for that screen or card (see section 2). Just name the screen and quote the text. Celebration lines like "Ball game." are in `celebration.tsx`. |
+| Colors, fonts, overall look | `src/app/globals.css` for colors (light and dark). Fonts are set in `src/app/layout.tsx`. |
+| Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, 3 meals plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
+| Default kettlebell routine and water containers | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
+| Badges, milestones, streak trophies | `src/lib/badges.ts` |
+| Celebration animations | `celebration.tsx` for the content, `globals.css` for the motion, `components/day/category-card.tsx` for the glow when a card is finished |
+| Daily view (Today or a past day) | `src/components/day/` |
+| Week, Month, Season views | `src/components/progress/`. The stats math is in `src/lib/stats.ts`. |
+| Login, sign-up, password reset | `src/app/(auth)/` and `src/app/auth/` |
+| Invite codes | Codes live in the database, stored scrambled so they can't be read back. There's no screen for making codes. Ask Claude to create one. |
+| What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
+| Bottom navigation bar | `src/components/app-shell.tsx` |
+| App icon and home-screen name | `scripts/make-icons.mjs` and `src/app/manifest.ts` |
+
+---
+
+## 4. "If something breaks, look here"
+
+| Symptom | Likely cause | Check first |
+|---|---|---|
+| Can't log in | Wrong password, or the login settings changed | **App:** try "Forgot password". **Supabase** → Authentication → Users: does the account exist? Authentication → Sign In / Providers: is email login still on? |
+| Stuck on the invite-code screen | The account exists but never redeemed a code, or the code ran out of uses | **Supabase** → Table Editor → `meanjoe` schema → `members` and `invite_codes`. Or ask Claude. |
+| Data not saving | Offline, or the server rejected a save | **App:** look for a banner at the top saying something didn't save, which has Retry. **Supabase** → Logs → API (look for errors) |
+| Photos not uploading or not showing | Bad connection, a file over 10 MB, or a storage permission problem | **App:** retry on wifi. **Supabase** → Storage → `meanjoe-photos`: is there a folder for that user with files in it? |
+| Wrong day or date showing | The phone's clock or timezone is off ("today" follows the phone) | **The phone's** Settings → Date & Time. Then check the challenge start date in Playbook. |
+| Badge or completion not triggering | A rule isn't actually met (for example, workouts less than 3 hours apart, or a meal with no note or photo) | **App:** the card lists what's still missing. If it looks wrong, give Claude the day and point at `rules.ts` or `badges.ts`. |
+| Site didn't update after a change | It wasn't deployed, or the phone is showing a saved copy | **Vercel** → meanjoe → Deployments: is the newest one "Ready" with the right time? On the phone, pull to refresh or reopen the app. |
+| Site is down | A Vercel or Supabase outage, or a broken deploy | **Vercel** → Deployments: is the latest marked "Error"? **Supabase** → project home: is the project paused or unhealthy? Also check status.vercel.com and status.supabase.com. |
+
+---
+
+## 5. How a change gets from my laptop to my phone
+
+1. You ask Claude for a change. Claude edits the files on your laptop.
+2. Claude runs the checks (tests, type check and a practice build) to catch mistakes before they go live.
+3. Claude **commits** (saves a labeled snapshot) and **pushes** it to GitHub. This is just a backup and history.
+4. Claude **deploys** by sending the code to Vercel with a command. This is the step that updates the live site. Pushing to GitHub alone does *not* change the live site (see "Worth knowing").
+5. Vercel builds it, which takes about 20 seconds, and meanjoe.vercel.app switches over.
+
+**To confirm a change went live:**
+- In **Vercel** → meanjoe → Deployments, the top entry should say "Ready", "Production" and a recent time.
+- On your phone, reopen the app or refresh. While you're online it always fetches the newest screens.
+
+---
+
+## 6. Things to be careful with
+
+Ask Claude before doing any of these:
+
+- **Anything in Supabase you didn't create for Mean Joe.** The project is shared with Margins. Never delete or edit tables, buckets or functions outside the `meanjoe` schema and the `meanjoe-photos` bucket.
+- **Supabase login settings** (Authentication → URL configuration, email settings, providers). These are shared with Margins, so a change can lock people out of *both* apps.
+- **Deleting a user** in Supabase Authentication. It permanently erases all their Mean Joe logs and photos, and removes them from Margins too.
+- **The photo bucket's "Public" switch.** It must stay off. Turning it on would make anyone's progress photos viewable by link.
+- **Row Level Security (RLS)** settings on `meanjoe` tables. RLS is the rule that each person sees only their own rows. Turning it off exposes everyone's data.
+- **Editing rows by hand** in the Table Editor. It's easy to break the links between a day and its workouts or meals.
+- **Keys and environment variables** in Vercel → Settings → Environment Variables (environment variables are the app's private settings). The secret key must never go into Vercel or GitHub.
+- **Clearing Safari or website data on a phone** while it's offline with logs that haven't synced yet. Those queued logs would be lost.
+
+---
+
+## 7. Useful phrases for working with Claude
+
+- "Change the water goal from 128 oz to 100 oz."
+- "On the Workouts card, change the text 'Started 3+ hours apart' to 'Three hours between sessions'."
+- "Make the gold color a little darker in light mode."
+- "Add a new badge called 'Iron Man' for days with 120+ workout minutes."
+- "Add a milestone at Day 40."
+- "Create a new single-use invite code for a coworker."
+- "My Day 12 shows reading as incomplete but I logged 15 pages. Find out why."
+- "Photos aren't showing in Film room on my phone. Check Supabase and the app."
+- "The site didn't update after the last change. Check the Vercel deploy."
+- "Add a 32 oz bottle to the default water containers for new users."
+
+---
+
+## Worth knowing
+
+- **GitHub isn't connected to Vercel.** Deploys happen only when Claude runs the deploy command. If you edit on GitHub directly, the live site won't change. Connecting them (Vercel → Settings → Git) would make every push deploy automatically.
+- **Rule numbers and wording are separate.** The rule numbers in `rules.ts` and some of the on-screen wording ("Read 10 pages", "Two 45-minute workouts") are written separately. Changing a rule means updating both, so ask Claude for the whole change, not one number.
+- **Default routine and containers only apply to new members.** Changing them won't touch existing accounts.
+- **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
+- **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
+- **Days you haven't opened on a phone aren't available offline** (you'll see a "Rain delay" page). Today always works.
+- **A saved timezone that isn't used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended, but the saved zone isn't used anywhere.
+- **Vercel's own settings say "Other"** for the framework, but a file in the code (`vercel.json`) overrides that to Next.js. This is harmless, but don't change the framework setting in the dashboard.
+- **The Vercel command-line tool** on this laptop is out of date (64 → 68). It works, but updating it is worthwhile: `npm i -g vercel@latest`.
