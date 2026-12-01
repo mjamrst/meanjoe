@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-11-30 (GitHub → Vercel auto-deploy)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -11,7 +11,7 @@ A plain-English map of the app, for knowing where things live and where to point
 Mean Joe has five pieces:
 
 - **The app itself** is the screens and logic. It's built with **Next.js**, a popular toolkit for building websites.
-- **GitHub** (github.com/mjamrst/meanjoe) keeps the code and a history of every change, like Google Docs version history.
+- **GitHub** (github.com/mjamrst/meanjoe) keeps the code and a history of every change, like Google Docs version history. It's connected to Vercel, so every change saved to GitHub goes live automatically.
 - **Vercel** runs the app on the internet at meanjoe.vercel.app.
 - **Supabase** does three jobs:
   - **The database**, where every log lives. Think of it as a set of spreadsheets, one per kind of thing: days, workouts, meals, water and so on.
@@ -83,7 +83,7 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | Photos not uploading or not showing | Bad connection, a file over 10 MB, or a storage permission problem | **App:** retry on wifi. **Supabase** → Storage → `meanjoe-photos`: is there a folder for that user with files in it? |
 | Wrong day or date showing | The phone's clock or timezone is off ("today" follows the phone) | **The phone's** Settings → Date & Time. Then check the challenge start date in Playbook. |
 | Badge or completion not triggering | A rule isn't actually met (for example, workouts less than 3 hours apart, or a meal with no note or photo) | **App:** the card lists what's still missing. If it looks wrong, give Claude the day and point at `rules.ts` or `badges.ts`. |
-| Site didn't update after a change | It wasn't deployed, or the phone is showing a saved copy | **Vercel** → meanjoe → Deployments: is the newest one "Ready" with the right time? On the phone, pull to refresh or reopen the app. |
+| Site didn't update after a change | It wasn't pushed to GitHub, the build failed, or the phone is showing a saved copy | **Vercel** → meanjoe → Deployments: is the newest one "Ready" with the right time? On the phone, pull to refresh or reopen the app. |
 | Site is down | A Vercel or Supabase outage, or a broken deploy | **Vercel** → Deployments: is the latest marked "Error"? **Supabase** → project home: is the project paused or unhealthy? Also check status.vercel.com and status.supabase.com. |
 
 ---
@@ -92,9 +92,8 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 
 1. You ask Claude for a change. Claude edits the files on your laptop.
 2. Claude runs the checks (tests, type check and a practice build) to catch mistakes before they go live.
-3. Claude **commits** (saves a labeled snapshot) and **pushes** it to GitHub. This is just a backup and history.
-4. Claude **deploys** by sending the code to Vercel with a command. This is the step that updates the live site. Pushing to GitHub alone does *not* change the live site (see "Worth knowing").
-5. Vercel builds it, which takes about 20 seconds, and meanjoe.vercel.app switches over.
+3. Claude **commits** (saves a labeled snapshot) and **pushes** it to GitHub's `main` branch. (A branch is a separate line of work; `main` is the official one.)
+4. Vercel notices the push on its own, builds the app (about 20 seconds), and meanjoe.vercel.app switches over. Nothing else is needed. If the build fails, the live site stays on the previous version.
 
 **To confirm a change went live:**
 - In **Vercel** → meanjoe → Deployments, the top entry should say "Ready", "Production" and a recent time.
@@ -134,7 +133,7 @@ Ask Claude before doing any of these:
 
 ## Worth knowing
 
-- **GitHub isn't connected to Vercel.** Deploys happen only when Claude runs the deploy command. If you edit on GitHub directly, the live site won't change. Connecting them (Vercel → Settings → Git) would make every push deploy automatically.
+- **Every push to `main` goes live.** That includes edits made directly on github.com, so treat `main` as the live site. Changes pushed to any other branch get a private preview link instead of going live. Previews still use the real database, so anything you log there is real data.
 - **Rule numbers and wording are separate.** The rule numbers in `rules.ts` and some of the on-screen wording ("Read 10 pages", "Two 45-minute workouts") are written separately. Changing a rule means updating both, so ask Claude for the whole change, not one number.
 - **Default routine and containers only apply to new members.** Changing them won't touch existing accounts.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
