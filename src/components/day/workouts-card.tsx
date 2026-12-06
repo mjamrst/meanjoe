@@ -6,12 +6,12 @@ import type { DayActions } from "@/lib/day-actions";
 import { formatTime, isoToLocalHHMM, localDateTimeToISO } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import type { WorkoutStatus } from "@/lib/rules";
-import type { KbRoutine, KbSnapshot, Workout, WorkoutType } from "@/lib/types";
+import { WORKOUT_TYPES, type KbRoutine, type KbSnapshot, type Workout, type WorkoutType } from "@/lib/types";
 import { Button, CheckIcon, cx, DumbbellIcon, Field, Input, PlusIcon, Segmented, Sheet, Textarea, Toggle, TrashIcon } from "../ui";
 import { CategoryCard } from "./category-card";
 
 const COLOR = "var(--c-workouts)";
-const TYPE_LABEL: Record<WorkoutType, string> = { walk: "Walk", run: "Run", weights: "Weights", kettlebells: "Kettlebells" };
+const TYPE_LABEL: Record<WorkoutType, string> = { walk: "Walk", run: "Run", bike: "Bike", weights: "Weights", hybrid: "Hybrid" };
 
 export function WorkoutsCard({ date, workouts, status, actions }: { date: string; workouts: Workout[]; status: WorkoutStatus; actions: DayActions }) {
   const [editing, setEditing] = useState<Workout | "new" | null>(null);
@@ -43,7 +43,7 @@ export function WorkoutsCard({ date, workouts, status, actions }: { date: string
               </span>
               <span className="block truncate text-xs text-muted">
                 {formatTime(w.started_at)} · {w.outdoor ? "Outdoors" : "Indoors"}
-                {w.kb_snapshot ? ` · ${w.kb_snapshot.sets} sets` : ""}
+                {w.kb_snapshot ? ` · KB circuit, ${w.kb_snapshot.sets} sets` : ""}
                 {w.notes ? ` · ${w.notes}` : ""}
               </span>
             </span>
@@ -114,11 +114,12 @@ function WorkoutForm({
   const [outdoor, setOutdoor] = useState(initial?.outdoor ?? suggestOutdoor);
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [kb, setKb] = useState<KbSnapshot | null>(initial?.kb_snapshot ?? null);
+  const [circuit, setCircuit] = useState(initial?.kb_snapshot != null);
   const [busy, setBusy] = useState(false);
   const mins = Number(duration);
   const valid = Number.isInteger(mins) && mins >= 1 && mins <= 600 && /^\d\d:\d\d$/.test(time);
 
-  const snapshot = type === "kettlebells" ? (kb ?? snapshotFrom(routine.data)) : null;
+  const snapshot = type === "weights" && circuit ? (kb ?? snapshotFrom(routine.data)) : null;
 
   function chooseType(t: WorkoutType) {
     setType(t);
@@ -144,7 +145,7 @@ function WorkoutForm({
       }}
       className="flex flex-col gap-4"
     >
-      <Segmented value={type} onChange={chooseType} options={(Object.keys(TYPE_LABEL) as WorkoutType[]).map((t) => ({ value: t, label: TYPE_LABEL[t] }))} />
+      <Segmented value={type} onChange={chooseType} options={WORKOUT_TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Start time">{(id) => <Input id={id} type="time" required value={time} onChange={(e) => setTime(e.target.value)} />}</Field>
         <Field label="Minutes" error={mins > 0 && mins < 45 ? "Under 45 won't count" : null}>
@@ -164,7 +165,11 @@ function WorkoutForm({
       </div>
       <Toggle checked={outdoor} onChange={setOutdoor} label="Outdoors" sub="One of today's two has to be outside" color={COLOR} />
 
-      {type === "kettlebells" && snapshot && (
+      {type === "weights" && (
+        <Toggle checked={circuit} onChange={setCircuit} label="Kettlebell circuit" sub="Log sets, reps and weight from your routine" color={COLOR} />
+      )}
+
+      {snapshot && (
         <KettlebellLog
           snapshot={snapshot}
           loading={routine.isLoading}

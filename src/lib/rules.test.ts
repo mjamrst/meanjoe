@@ -149,7 +149,7 @@ describe("dayStatus", () => {
       },
       workouts: [
         { ...w(6, 45, true), id: "1", day_id: "d", type: "walk" as const, notes: null, kb_snapshot: null },
-        { ...w(12, 45, false), id: "2", day_id: "d", type: "kettlebells" as const, notes: null, kb_snapshot: null },
+        { ...w(12, 45, false), id: "2", day_id: "d", type: "weights" as const, notes: null, kb_snapshot: null },
       ],
       meals: (["breakfast", "lunch", "dinner"] as const).map((m) => ({ id: m, day_id: "d", meal: m, photo_path: "x", notes: null })),
       water: [{ id: "w", day_id: "d", ounces: 128, label: null, logged_at: at(8) }],
@@ -165,6 +165,14 @@ describe("dayStatus", () => {
     expect(s2.done).toBe(false);
     expect(s2.completedCount).toBe(4);
     expect(s2.categories.water.done).toBe(false);
+    const s3 = dayStatus({
+      ...bundle,
+      workouts: [
+        { ...w(6, 45, true), id: "1", day_id: "d", type: "bike" as const, notes: null, kb_snapshot: null },
+        { ...w(12, 60, false), id: "2", day_id: "d", type: "hybrid" as const, notes: null, kb_snapshot: null },
+      ],
+    });
+    expect(s3.categories.workouts.done).toBe(true);
   });
   it("handles an empty day", () => {
     const s = dayStatus({ day: null, workouts: [], meals: [], water: [], photos: [] });

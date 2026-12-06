@@ -1,4 +1,4 @@
-export type WorkoutType = "walk" | "run" | "weights" | "kettlebells";
+export type WorkoutType = "walk" | "run" | "bike" | "weights" | "hybrid";
 export type MealKind = "breakfast" | "lunch" | "dinner";
 export type PhotoAngle = "front" | "side";
 export type ChallengeStatus = "active" | "completed" | "abandoned";
@@ -6,7 +6,7 @@ export type Category = "diet" | "workouts" | "water" | "reading" | "photo";
 
 export const CATEGORIES: Category[] = ["workouts", "diet", "water", "reading", "photo"];
 export const MEALS: MealKind[] = ["breakfast", "lunch", "dinner"];
-export const WORKOUT_TYPES: WorkoutType[] = ["walk", "run", "weights", "kettlebells"];
+export const WORKOUT_TYPES: WorkoutType[] = ["walk", "run", "bike", "weights", "hybrid"];
 
 export interface Challenge {
   id: string;

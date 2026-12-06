@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-11-30 (GitHub → Vercel auto-deploy)_
+_Last updated: 2026-12-05 (Bike and Hybrid workouts; kettlebells moved under Weights)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -60,6 +60,7 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | Wording, labels, button text | In the file for that screen or card (see section 2). Just name the screen and quote the text. Celebration lines like "Ball game." are in `celebration.tsx`. |
 | Colors, fonts, overall look | `src/app/globals.css` for colors (light and dark). Fonts are set in `src/app/layout.tsx`. |
 | Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, 3 meals plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
+| Workout types (Walk, Run, Bike, Weights, Hybrid) | The list is in `src/lib/types.ts` and the labels in `workouts-card.tsx`, but the database also has its own list of allowed types. Adding or renaming a type needs a database change too, so ask Claude for the whole thing. The kettlebell circuit is a switch inside Weights. |
 | Default kettlebell routine and water containers | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
 | Badges, milestones, streak trophies | `src/lib/badges.ts` |
 | Celebration animations | `celebration.tsx` for the content, `globals.css` for the motion, `components/day/category-card.tsx` for the glow when a card is finished |

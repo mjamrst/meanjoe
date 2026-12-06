@@ -12,7 +12,7 @@ function fullDay(date: string, extra: { pages?: number; book?: string | null } =
     day: { id: date, challenge_id: "c", date, day_number: 0, no_alcohol: true, reading_done: true, pages_read: extra.pages ?? 10, book_id: extra.book ?? "b1", passage: null, mood: null },
     workouts: [
       { id: `${date}-1`, day_id: date, type: "walk", started_at: iso(date, 12), duration_min: 45, outdoor: true, notes: null, kb_snapshot: null },
-      { id: `${date}-2`, day_id: date, type: "kettlebells", started_at: iso(date, 18), duration_min: 60, outdoor: false, notes: null, kb_snapshot: null },
+      { id: `${date}-2`, day_id: date, type: "weights", started_at: iso(date, 18), duration_min: 60, outdoor: false, notes: null, kb_snapshot: null },
     ],
     meals: (["breakfast", "lunch", "dinner"] as const).map((m) => ({ id: `${date}-${m}`, day_id: date, meal: m, photo_path: null, notes: "food" })),
     water: [{ id: `${date}-w`, day_id: date, ounces: 128, label: null, logged_at: iso(date, 9) }],
