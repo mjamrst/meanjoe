@@ -71,7 +71,7 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | Invite codes | Codes live in the database, stored scrambled so they can't be read back. There's no screen for making codes. Ask Claude to create one. |
 | What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
 | Weigh-in (daily weight) | Entered on the Progress photo card (`photo-card.tsx`) and saved on each day as `weight_lb` (pounds). It's optional and doesn't affect whether a day is won. The Week and Month screens show the latest weigh-in in that week or month (`lastWeight` in `src/lib/stats.ts`). |
-| Tapping a photo | Empty photo slot: tap to add. Filled slot: tap to open full screen; the small camera button replaces it. See `photo-picker.tsx` and `photo-viewer.tsx`. |
+| Tapping a photo | Empty photo slot: tap to add. Filled slot: tap to open full screen (double-tap to zoom in and out; works on iPhone); the small camera button replaces it. See `photo-picker.tsx` and `photo-viewer.tsx`. |
 | Bottom navigation bar | `src/components/app-shell.tsx` |
 | App icon and home-screen name | `scripts/make-icons.mjs` and `src/app/manifest.ts` |
 
@@ -142,6 +142,7 @@ Ask Claude before doing any of these:
 - **Default routine and containers only apply to new members.** Changing them won't touch existing accounts.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
 - **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
+- **Tested on a real iPhone:** opening a photo full screen and double-tap zoom (checked 2026-12-15).
 - **Days you haven't opened on a phone aren't available offline** (you'll see a "Rain delay" page). Today always works.
 - **A saved timezone that isn't used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended, but the saved zone isn't used anywhere.
 - **Vercel's own settings say "Other"** for the framework, but a file in the code (`vercel.json`) overrides that to Next.js. This is harmless, but don't change the framework setting in the dashboard.
