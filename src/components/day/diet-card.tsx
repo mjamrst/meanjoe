@@ -36,6 +36,7 @@ function MealRow({ kind, meal, actions }: { kind: MealKind; meal: Meal | undefin
         <PhotoPicker
           path={meal?.photo_path}
           label={LABEL[kind]}
+          sub={meal?.notes?.trim() || undefined}
           aspect="aspect-square"
           color={COLOR}
           onPick={(blob) => actions.setMealPhoto(kind, blob)}

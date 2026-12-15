@@ -146,3 +146,29 @@ export function monthGrid(ym: string): Array<Array<string | null>> {
 export function monthLabel(ym: string): string {
   return new Date(`${ym}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
 }
+
+export interface WeighIn {
+  date: string;
+  weight: number;
+}
+
+/** Most recent weigh-in among the given dates (order doesn't matter), or null if none. */
+export function lastWeight(bundles: Map<string, DayBundle> | null | undefined, dates: string[]): WeighIn | null {
+  let best: WeighIn | null = null;
+  for (const date of dates) {
+    const w = bundles?.get(date)?.day?.weight_lb;
+    if (w == null || !Number.isFinite(w)) continue;
+    if (!best || date > best.date) best = { date, weight: w };
+  }
+  return best;
+}
+
+/** Most recent weigh-in strictly before `date`. */
+export function weightBefore(bundles: Map<string, DayBundle> | null | undefined, date: string): WeighIn | null {
+  return lastWeight(bundles, bundles ? [...bundles.keys()].filter((d) => d < date) : []);
+}
+
+/** "182.4" — one decimal, trailing ".0" dropped. */
+export function formatWeight(w: number): string {
+  return String(Math.round(w * 10) / 10);
+}

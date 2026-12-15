@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useChallenge } from "../app-shell";
 import { celebrationsKey, useCelebrationsSeen, useChallengeData, useWrite } from "@/lib/data";
 import { dayBadges, milestoneFor } from "@/lib/badges";
-import { summarize } from "@/lib/stats";
+import { summarize, weightBefore } from "@/lib/stats";
 import { Celebration, type CelebrationData } from "../celebration";
 import { useDayActions } from "@/lib/day-actions";
 import { addDays, dayNumberFor, formatLong, todayIn } from "@/lib/dates";
@@ -47,6 +47,11 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
     const prior = cd.data?.days.filter((d) => d.date < date && d.book_id).sort((a, b) => b.date.localeCompare(a.date))[0];
     return prior?.book_id ?? null;
   }, [cd.data, date]);
+
+  const previousWeight = useMemo(() => {
+    const w = weightBefore(bundles, date);
+    return w ? { ...w, dayNumber: dayNumberFor(challenge.start_date, w.date) } : null;
+  }, [bundles, date, challenge.start_date]);
 
   // --- Celebrations -------------------------------------------------------
   // Each won day celebrates once (across devices) via celebrations_seen.
@@ -140,7 +145,13 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
           <WaterCard entries={bundle.water} status={status.categories.water} actions={actions} />
           <DietCard plan={challenge.diet_plan} meals={bundle.meals} noAlcohol={!!bundle.day?.no_alcohol} status={status.categories.diet} actions={actions} />
           <ReadingCard day={bundle.day} lastBookId={lastBookId} status={status.categories.reading} actions={actions} />
-          <PhotoCard photos={bundle.photos} mood={bundle.day?.mood ?? null} status={status.categories.photo} actions={actions} />
+          <PhotoCard
+            photos={bundle.photos}
+            mood={bundle.day?.mood ?? null}
+            weight={bundle.day?.weight_lb ?? null}
+            previous={previousWeight}
+            dayNumber={n}
+            status={status.categories.photo} actions={actions} />
         </>
       )}
     </div>

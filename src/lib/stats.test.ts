@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
-import { cellFor, challengeMonths, monthGrid, summarize, weekCount, weekDates, weekOf } from "./stats";
+import { cellFor, challengeMonths, formatWeight, lastWeight, monthGrid, summarize, weekCount, weekDates, weekOf, weightBefore } from "./stats";
 import type { DayBundle } from "./types";
 
 const C = { start_date: "2026-11-30", length_days: 75 };
@@ -121,5 +121,28 @@ describe("months", () => {
     const dec = monthGrid("2026-12"); // Dec 1 2026 is a Tuesday
     expect(dec[0].slice(0, 2)).toEqual([null, null]);
     expect(dec[0][2]).toBe("2026-12-01");
+  });
+});
+
+describe("lastWeight / weightBefore", () => {
+  const withWeight = (date: string, w: number | null): DayBundle => ({ ...waterOnly(date, 0), day: { ...fullDay(date).day!, weight_lb: w } });
+  const bs = map(withWeight("2026-12-01", 200), withWeight("2026-12-03", 198.5), withWeight("2026-12-04", null), waterOnly("2026-12-05", 10));
+
+  it("returns the latest logged weight in the period", () => {
+    expect(lastWeight(bs, ["2026-12-05", "2026-12-01", "2026-12-03", "2026-12-04"])).toEqual({ date: "2026-12-03", weight: 198.5 });
+  });
+  it("skips blank days and returns null when nothing is logged", () => {
+    expect(lastWeight(bs, ["2026-12-04", "2026-12-05"])).toBeNull();
+    expect(lastWeight(bs, [])).toBeNull();
+    expect(lastWeight(null, ["2026-12-01"])).toBeNull();
+  });
+  it("finds the previous weigh-in before a date", () => {
+    expect(weightBefore(bs, "2026-12-03")).toEqual({ date: "2026-12-01", weight: 200 });
+    expect(weightBefore(bs, "2026-12-10")).toEqual({ date: "2026-12-03", weight: 198.5 });
+    expect(weightBefore(bs, "2026-12-01")).toBeNull();
+  });
+  it("formats weights", () => {
+    expect(formatWeight(182)).toBe("182");
+    expect(formatWeight(182.44)).toBe("182.4");
   });
 });

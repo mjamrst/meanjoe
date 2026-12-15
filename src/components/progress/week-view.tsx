@@ -4,11 +4,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useChallenge } from "../app-shell";
 import { dayNumberFor, weekdayShort } from "@/lib/dates";
 import { waterTotal } from "@/lib/rules";
-import { weekCount, weekDates, weekOf, type DayCell } from "@/lib/stats";
+import { lastWeight, weekCount, weekDates, weekOf, type DayCell } from "@/lib/stats";
 import { CATEGORIES } from "@/lib/types";
 import { CheckIcon, cx, ErrorState, LoadingScreen } from "../ui";
 import { CATEGORY_META } from "../day/category-card";
-import { dayHref, Legend, PageHeader, shortDate, Stat, stateLabel, useSeason } from "./shared";
+import { dayHref, Legend, PageHeader, shortDate, Stat, stateLabel, useSeason, WeightStat } from "./shared";
 
 export function WeekView() {
   const challenge = useChallenge();
@@ -37,6 +37,8 @@ export function WeekView() {
   const firstDay = (w - 1) * 7 + 1;
   const lastDay = Math.min(challenge.length_days, firstDay + 6);
   const lastDate = dates[lastDay - firstDay];
+  const weight = lastWeight(bundles, inPlay.map((c) => c.date));
+  const prevWeight = w > 1 ? lastWeight(bundles, weekDates(challenge, w - 1)) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,11 +52,12 @@ export function WeekView() {
         nextLabel="Next week"
       />
 
-      <div className="grid grid-cols-4 gap-2">
-        <Stat value={`${won}/${inPlay.length || 0}`} label="Days won" accent="var(--gold-strong)" />
-        <Stat value={workouts} label="Workouts" />
-        <Stat value={water} label="Oz water" />
-        <Stat value={pages} label="Pages" />
+      <div className="grid grid-cols-6 gap-2">
+        <Stat className="col-span-2" value={`${won}/${inPlay.length || 0}`} label="Days won" accent="var(--gold-strong)" />
+        <Stat className="col-span-2" value={workouts} label="Workouts" />
+        <Stat className="col-span-2" value={water} label="Oz water" />
+        <Stat className="col-span-3" value={pages} label="Pages" />
+        <WeightStat className="col-span-3" current={weight} previous={prevWeight} vs="last week" />
       </div>
 
       <section className="rounded-card bg-surface p-2 shadow-[var(--shadow)]" aria-label={`Week ${w} grid`}>

@@ -6,7 +6,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { useChallengeData, useChallenges } from "@/lib/data";
 import { formatLong, todayIn } from "@/lib/dates";
 import { bundlesByDate } from "@/lib/overlay";
-import { cellFor, summarize, type DayCell, type DayState } from "@/lib/stats";
+import { cellFor, formatWeight, summarize, type DayCell, type DayState, type WeighIn } from "@/lib/stats";
 import type { Challenge } from "@/lib/types";
 import { ChevronIcon, cx } from "../ui";
 
@@ -176,15 +176,28 @@ function Pager({ onClick, label, dir }: { onClick: (() => void) | null; label: s
   );
 }
 
-export function Stat({ value, label, accent }: { value: ReactNode; label: string; accent?: string }) {
+export function Stat({ value, label, accent, sub, className }: { value: ReactNode; label: string; accent?: string; sub?: ReactNode; className?: string }) {
   return (
-    <div className="rounded-2xl bg-surface p-3 shadow-[var(--shadow)]">
+    <div className={cx("rounded-2xl bg-surface p-3 shadow-[var(--shadow)]", className)}>
       <p className="font-display text-2xl font-bold leading-none" style={accent ? { color: accent } : undefined}>
         {value}
       </p>
       <p className="mt-1 text-xs text-muted">{label}</p>
+      {sub && <p className="mt-0.5 text-[11px] font-medium text-muted">{sub}</p>}
     </div>
   );
+}
+
+/** Latest weigh-in in a period, with the change from the previous period's latest. */
+export function WeightStat({ current, previous, vs, className }: { current: WeighIn | null; previous: WeighIn | null; vs: string; className?: string }) {
+  let sub: string | undefined;
+  if (current && previous) {
+    const diff = Math.round((current.weight - previous.weight) * 10) / 10;
+    sub = diff === 0 ? `Even vs ${vs}` : `${diff < 0 ? "▼" : "▲"} ${formatWeight(Math.abs(diff))} vs ${vs}`;
+  } else if (current) {
+    sub = `as of ${shortDate(current.date)}`;
+  }
+  return <Stat value={current ? formatWeight(current.weight) : "—"} label="Weight (lb)" sub={sub} className={className} />;
 }
 
 export function shortDate(date: string) {

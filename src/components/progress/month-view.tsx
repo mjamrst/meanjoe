@@ -1,15 +1,15 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useChallenge } from "../app-shell";
-import { challengeMonths, monthGrid, monthLabel } from "@/lib/stats";
+import { challengeMonths, lastWeight, monthGrid, monthLabel } from "@/lib/stats";
 import { ErrorState, LoadingScreen } from "../ui";
-import { DayTile, Legend, PageHeader, Stat, useSeason } from "./shared";
+import { DayTile, Legend, PageHeader, Stat, useSeason, WeightStat } from "./shared";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 export function MonthView() {
   const challenge = useChallenge();
-  const { cd, today, cell } = useSeason(challenge);
+  const { cd, today, cell, bundles } = useSeason(challenge);
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -31,6 +31,9 @@ export function MonthView() {
   const played = inChallenge.filter((c) => c.state !== "future");
   const won = played.filter((c) => c.state === "complete").length;
   const missed = played.filter((c) => c.date < today && c.state !== "complete").length;
+  const weight = lastWeight(bundles, inChallenge.map((c) => c.date));
+  const prevYm = i > 0 ? months[i - 1] : null;
+  const prevWeight = prevYm ? lastWeight(bundles, monthGrid(prevYm).flat().filter((d): d is string => !!d)) : null;
   const dayNums = inChallenge.map((c) => c.dayNumber!).filter(Boolean);
 
   return (
@@ -44,10 +47,11 @@ export function MonthView() {
         nextLabel="Next month"
       />
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat value={won} label="Days won" accent="var(--gold-strong)" />
         <Stat value={missed} label="Incomplete" accent={missed ? "var(--danger)" : undefined} />
         <Stat value={inChallenge.length - played.length} label="To play" />
+        <WeightStat current={weight} previous={prevWeight} vs={prevYm ? monthLabel(prevYm).split(" ")[0].slice(0, 3) : ""} />
       </div>
 
       <section className="rounded-card bg-surface p-3 shadow-[var(--shadow)]" aria-label={monthLabel(ym)}>

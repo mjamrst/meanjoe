@@ -33,6 +33,8 @@ export interface DayRow {
   book_id: string | null;
   passage: string | null;
   mood: string | null;
+  /** daily weigh-in in pounds; optional */
+  weight_lb?: number | null;
   updated_at?: string;
 }
 

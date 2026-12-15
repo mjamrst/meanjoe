@@ -177,7 +177,9 @@ export function useChallengeData(challengeId: string | undefined) {
       const out = emptyChallengeData();
       for (const r of rows as Array<Record<string, unknown>>) {
         const { workouts, meals, water_entries, progress_photos, ...day } = r;
-        out.days.push(day as unknown as ChallengeData["days"][number]);
+        const d = day as unknown as ChallengeData["days"][number];
+        // Postgres numerics arrive as strings.
+        out.days.push({ ...d, weight_lb: d.weight_lb == null ? null : Number(d.weight_lb) });
         out.workouts.push(...(workouts as ChallengeData["workouts"]));
         out.meals.push(...(meals as ChallengeData["meals"]));
         out.water_entries.push(

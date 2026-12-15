@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-05 (Bike and Hybrid workouts; kettlebells moved under Weights)_
+_Last updated: 2026-12-15 (tap photos to expand; daily weigh-in on the Progress photo card)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -33,10 +33,11 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | `src/app/(app)/join/` | The "Show your ticket" invite-code screen. |
 | `src/app/(app)/onboarding/` | First-time setup: start date and diet plan. |
 | `src/components/` | The building blocks of each screen. ("Component" just means a reusable piece of a screen.) |
-| `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. |
+| `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. The weigh-in box lives in `photo-card.tsx`. |
 | `src/components/progress/` | The Week, Month and Season views. |
 | `src/components/photos/`, `passages/` | Film room and Passages. |
 | `src/components/settings-screen.tsx` | Playbook (settings). |
+| `src/components/photo-viewer.tsx` | The full-screen photo viewer that opens when you tap a meal or progress photo (also used in Film room). |
 | `src/components/celebration.tsx` | The full-screen "Day won" and milestone celebrations. |
 | `src/components/ui.tsx` | Shared buttons, inputs, cards and icons. |
 | `src/lib/` | The brains, with no screens. Rules, badges, dates, stats and saving data. |
@@ -69,6 +70,8 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | Login, sign-up, password reset | `src/app/(auth)/` and `src/app/auth/` |
 | Invite codes | Codes live in the database, stored scrambled so they can't be read back. There's no screen for making codes. Ask Claude to create one. |
 | What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
+| Weigh-in (daily weight) | Entered on the Progress photo card (`photo-card.tsx`) and saved on each day as `weight_lb` (pounds). It's optional and doesn't affect whether a day is won. The Week and Month screens show the latest weigh-in in that week or month (`lastWeight` in `src/lib/stats.ts`). |
+| Tapping a photo | Empty photo slot: tap to add. Filled slot: tap to open full screen; the small camera button replaces it. See `photo-picker.tsx` and `photo-viewer.tsx`. |
 | Bottom navigation bar | `src/components/app-shell.tsx` |
 | App icon and home-screen name | `scripts/make-icons.mjs` and `src/app/manifest.ts` |
 

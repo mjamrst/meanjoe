@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import { useChallengeData } from "@/lib/data";
 import { dayNumberFor, formatLong } from "@/lib/dates";
 import { usePhotoUrls } from "@/lib/photos";
+import { formatWeight } from "@/lib/stats";
 import type { Challenge, PhotoAngle } from "@/lib/types";
 import { CameraIcon, cx, EmptyState, ErrorState, LoadingScreen, Segmented } from "../ui";
 import { PageHeader, usePickedChallenge } from "../progress/shared";
+import { PhotoViewer } from "../photo-viewer";
 
 interface Shot {
   date: string;
   dayNumber: number;
   mood: string | null;
+  weight: number | null;
   front: string | null;
   side: string | null;
 }
@@ -30,6 +33,7 @@ function Film({ challenge }: { challenge: Challenge }) {
   const cd = useChallengeData(challenge.id);
   const [tab, setTab] = useState<"timeline" | "compare">("timeline");
   const [focus, setFocus] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Viewing | null>(null);
 
   const shots = useMemo<Shot[]>(() => {
     if (!cd.data) return [];
@@ -38,7 +42,7 @@ function Film({ challenge }: { challenge: Challenge }) {
     for (const p of cd.data.progress_photos) {
       const d = byDay.get(p.day_id);
       if (!d) continue;
-      const s = map.get(d.date) ?? { date: d.date, dayNumber: dayNumberFor(challenge.start_date, d.date), mood: d.mood, front: null, side: null };
+      const s = map.get(d.date) ?? { date: d.date, dayNumber: dayNumberFor(challenge.start_date, d.date), mood: d.mood, weight: d.weight_lb ?? null, front: null, side: null };
       s[p.angle] = p.path;
       map.set(d.date, s);
     }
@@ -78,14 +82,16 @@ function Film({ challenge }: { challenge: Challenge }) {
             <Timeline
               shots={shots}
               url={photos.url}
+              onOpen={setViewing}
               onCompare={(date) => {
                 setFocus(date);
                 setTab("compare");
               }}
             />
           ) : (
-            <Compare shots={shots} url={photos.url} initialAfter={focus} />
+            <Compare shots={shots} url={photos.url} initialAfter={focus} onOpen={setViewing} />
           )}
+          <PhotoViewer open={!!viewing} onClose={() => setViewing(null)} src={photos.url(viewing?.path)} alt={viewing?.caption ?? "Photo"} caption={viewing?.caption} sub={viewing?.sub} />
         </>
       )}
     </>
@@ -93,11 +99,34 @@ function Film({ challenge }: { challenge: Challenge }) {
 }
 
 type UrlFn = (path: string | null | undefined) => string | undefined;
+interface Viewing {
+  path: string;
+  caption: string;
+  sub?: string;
+}
+type OpenFn = (v: Viewing) => void;
 
-function Photo({ url, path, alt, fill }: { url: UrlFn; path: string | null; alt: string; fill?: boolean }) {
+/** "Day 12 · Front · 182.4 lb" */
+function captionFor(s: Shot, angle: PhotoAngle) {
+  return [`Day ${s.dayNumber}`, angle === "front" ? "Front" : "Side", s.weight != null ? `${formatWeight(s.weight)} lb` : null].filter(Boolean).join(" · ");
+}
+function subFor(s: Shot) {
+  return [formatLong(s.date), s.mood].filter(Boolean).join(" · ");
+}
+
+function Photo({ url, path, alt, fill, onOpen }: { url: UrlFn; path: string | null; alt: string; fill?: boolean; onOpen?: () => void }) {
   const src = url(path);
+  const cls = cx("overflow-hidden bg-surface-2", fill ? "absolute inset-0" : "relative aspect-[3/4] rounded-xl");
+  if (onOpen && path && src) {
+    return (
+      <button type="button" onClick={onOpen} className={cx(cls, "block w-full transition active:scale-[0.98]")} aria-label={`View ${alt} full screen`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- private signed URLs */}
+        <img src={src} alt={alt} loading="lazy" decoding="async" className="size-full object-cover" />
+      </button>
+    );
+  }
   return (
-    <div className={cx("overflow-hidden bg-surface-2", fill ? "absolute inset-0" : "relative aspect-[3/4] rounded-xl")}>
+    <div className={cls}>
       {path && src ? (
         // eslint-disable-next-line @next/next/no-img-element -- private signed URLs; Next image optimization would proxy them
         <img src={src} alt={alt} loading="lazy" decoding="async" className="size-full object-cover" />
@@ -110,7 +139,7 @@ function Photo({ url, path, alt, fill }: { url: UrlFn; path: string | null; alt:
   );
 }
 
-function Timeline({ shots, url, onCompare }: { shots: Shot[]; url: UrlFn; onCompare: (date: string) => void }) {
+function Timeline({ shots, url, onCompare, onOpen }: { shots: Shot[]; url: UrlFn; onCompare: (date: string) => void; onOpen: OpenFn }) {
   return (
     <ol className="flex flex-col gap-3">
       {shots.map((s) => (
@@ -120,6 +149,7 @@ function Timeline({ shots, url, onCompare }: { shots: Shot[]; url: UrlFn; onComp
               <p className="font-display text-lg uppercase leading-tight">Day {s.dayNumber}</p>
               <p className="text-xs text-muted">
                 {formatLong(s.date)}
+                {s.weight != null ? ` · ${formatWeight(s.weight)} lb` : ""}
                 {s.mood ? ` · ${s.mood}` : ""}
               </p>
             </div>
@@ -128,8 +158,9 @@ function Timeline({ shots, url, onCompare }: { shots: Shot[]; url: UrlFn; onComp
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Photo url={url} path={s.front} alt={`Day ${s.dayNumber} front`} />
-            <Photo url={url} path={s.side} alt={`Day ${s.dayNumber} side`} />
+            {(["front", "side"] as const).map((a) => (
+              <Photo key={a} url={url} path={s[a]} alt={`Day ${s.dayNumber} ${a}`} onOpen={() => s[a] && onOpen({ path: s[a], caption: captionFor(s, a), sub: subFor(s) })} />
+            ))}
           </div>
         </li>
       ))}
@@ -137,7 +168,7 @@ function Timeline({ shots, url, onCompare }: { shots: Shot[]; url: UrlFn; onComp
   );
 }
 
-function Compare({ shots, url, initialAfter }: { shots: Shot[]; url: UrlFn; initialAfter: string | null }) {
+function Compare({ shots, url, initialAfter, onOpen }: { shots: Shot[]; url: UrlFn; initialAfter: string | null; onOpen: OpenFn }) {
   const [angle, setAngle] = useState<PhotoAngle>("front");
   const withAngle = shots.filter((s) => s[angle]);
   const oldest = withAngle[withAngle.length - 1]?.date ?? null;
@@ -184,8 +215,11 @@ function Compare({ shots, url, initialAfter }: { shots: Shot[]; url: UrlFn; init
         <div className="grid grid-cols-2 gap-2">
           {[before, after].map((s, i) => (
             <figure key={i}>
-              <Photo url={url} path={s[angle]} alt={`Day ${s.dayNumber} ${angle}`} />
-              <figcaption className="mt-1 text-center text-sm font-semibold">Day {s.dayNumber}</figcaption>
+              <Photo url={url} path={s[angle]} alt={`Day ${s.dayNumber} ${angle}`} onOpen={() => s[angle] && onOpen({ path: s[angle], caption: captionFor(s, angle), sub: subFor(s) })} />
+              <figcaption className="mt-1 text-center text-sm font-semibold">
+                Day {s.dayNumber}
+                {s.weight != null && <span className="font-normal text-muted"> · {formatWeight(s.weight)} lb</span>}
+              </figcaption>
             </figure>
           ))}
         </div>
