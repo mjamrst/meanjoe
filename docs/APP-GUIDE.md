@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-15 (tap photos to expand; daily weigh-in on the Progress photo card)_
+_Last updated: 2026-12-18 (calorie tracking: snacks, AI estimates, targets, favorites, weekly averages)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -8,7 +8,7 @@ A plain-English map of the app, for knowing where things live and where to point
 
 ## 1. The big picture
 
-Mean Joe has five pieces:
+Mean Joe has six pieces:
 
 - **The app itself** is the screens and logic. It's built with **Next.js**, a popular toolkit for building websites.
 - **GitHub** (github.com/mjamrst/meanjoe) keeps the code and a history of every change, like Google Docs version history. It's connected to Vercel, so every change saved to GitHub goes live automatically.
@@ -17,8 +17,11 @@ Mean Joe has five pieces:
   - **The database**, where every log lives. Think of it as a set of spreadsheets, one per kind of thing: days, workouts, meals, water and so on.
   - **Photo storage**, a private bucket of photos (`meanjoe-photos`).
   - **Login**, which handles email, password and password resets.
+- **Anthropic** (platform.claude.com) makes the calorie estimates, using the AI model Claude Opus 5.5. It's only contacted when someone taps Estimate calories.
 
 When you open the app on your phone, Vercel sends you the screens, and the screens talk directly to Supabase to read and save your data. Supabase checks who you are on every request, so each person only ever sees their own data.
+
+The one exception is calorie estimates. Those go through a small piece of the app that runs on Vercel, because it holds the Anthropic key, which must never reach a phone. It sends only that meal or snack's photo and notes. It can't send progress photos: it looks up the photo itself and refuses anything not saved from a meal or snack slot.
 
 **Shared project:** this Supabase project is also used by your other app, **Margins**. Mean Joe keeps all its data in its own section, called the `meanjoe` schema (a schema is like a separate folder inside the database). Login, however, is shared between the two apps.
 
@@ -33,8 +36,8 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | `src/app/(app)/join/` | The "Show your ticket" invite-code screen. |
 | `src/app/(app)/onboarding/` | First-time setup: start date and diet plan. |
 | `src/components/` | The building blocks of each screen. ("Component" just means a reusable piece of a screen.) |
-| `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. The weigh-in box lives in `photo-card.tsx`. |
-| `src/components/progress/` | The Week, Month and Season views. |
+| `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. Inside the Diet card: `diet-summary.tsx` (calories, protein, targets), `snacks.tsx`, and `nutrition-panel.tsx` (estimate, edit, favorites). The weigh-in box lives in `photo-card.tsx`. |
+| `src/components/progress/` | The Week, Month and Season views. `nutrition-week.tsx` is the 7-day averages and weight trend on Week. |
 | `src/components/photos/`, `passages/` | Film room and Passages. |
 | `src/components/settings-screen.tsx` | Playbook (settings). |
 | `src/components/photo-viewer.tsx` | The full-screen photo viewer that opens when you tap a meal or progress photo (also used in Film room). |
@@ -43,6 +46,8 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | `src/lib/` | The brains, with no screens. Rules, badges, dates, stats and saving data. |
 | `src/lib/rules.ts` | **What counts as "complete"** for each category. |
 | `src/lib/badges.ts` | Badges, milestones and streak trophies. |
+| `src/lib/nutrition.ts` | Calorie math: daily totals, calories left, 7-day averages, weight trend. Kept apart from the rules and badges on purpose. |
+| `src/app/api/estimate/`, `src/lib/estimate-server.ts` | The estimate service that runs on Vercel, including which AI model is used and its instructions. |
 | `src/lib/outbox.ts` | The save queue that holds logs made offline until they're sent. |
 | `src/app/globals.css` | Colors, theme and animations. |
 | `src/proxy.ts` | The doorman: sends signed-out visitors to the login screen. |
@@ -71,6 +76,11 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | Invite codes | Codes live in the database, stored scrambled so they can't be read back. There's no screen for making codes. Ask Claude to create one. |
 | What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
 | Weigh-in (daily weight) | Entered on the Progress photo card (`photo-card.tsx`) and saved on each day as `weight_lb` (pounds). It's optional and doesn't affect whether a day is won. The Week and Month screens show the latest weigh-in in that week or month (`lastWeight` in `src/lib/stats.ts`). |
+| Calorie and protein targets | Each person sets their own in Playbook → Food targets. New people are asked the first time they open the Diet card. |
+| Snacks | `snacks.tsx`. Optional, any number a day. They count toward calories but never toward a complete day, streaks or badges. |
+| AI model or its instructions | `src/lib/estimate-server.ts` (`MODEL` and `SYSTEM`). A different model changes the cost per estimate. |
+| The limit of 15 estimates a day | Lives in the database (`claim_estimate`), so nobody can get around it. Changing it needs a database change, plus the number in `nutrition.ts`. |
+| Active calories | Typed on the Diet card from Apple Health. Shown for reference and never added to the calorie budget. |
 | Tapping a photo | Empty photo slot: tap to add. Filled slot: tap to open full screen (double-tap to zoom in and out; works on iPhone); the small camera button replaces it. See `photo-picker.tsx` and `photo-viewer.tsx`. |
 | Bottom navigation bar | `src/components/app-shell.tsx` |
 | App icon and home-screen name | `scripts/make-icons.mjs` and `src/app/manifest.ts` |
@@ -85,6 +95,7 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 | Stuck on the invite-code screen | The account exists but never redeemed a code, or the code ran out of uses | **Supabase** → Table Editor → `meanjoe` schema → `members` and `invite_codes`. Or ask Claude. |
 | Data not saving | Offline, or the server rejected a save | **App:** look for a banner at the top saying something didn't save, which has Retry. **Supabase** → Logs → API (look for errors) |
 | Photos not uploading or not showing | Bad connection, a file over 10 MB, or a storage permission problem | **App:** retry on wifi. **Supabase** → Storage → `meanjoe-photos`: is there a folder for that user with files in it? |
+| Calorie estimates not working | The key is missing or wrong, Anthropic credits ran out or hit the spend limit, or the person used all 15 for the day | **App:** read the message under the meal. "Aren't set up yet" means the key is missing. **Vercel** → Settings → Environment Variables: is `ANTHROPIC_API_KEY` there? (After adding it, redeploy.) **platform.claude.com** → Billing: any credits left? **Vercel** → Logs: search "estimate". |
 | Wrong day or date showing | The phone's clock or timezone is off ("today" follows the phone) | **The phone's** Settings → Date & Time. Then check the challenge start date in Playbook. |
 | Badge or completion not triggering | A rule isn't actually met (for example, workouts less than 3 hours apart, or a meal with no note or photo) | **App:** the card lists what's still missing. If it looks wrong, give Claude the day and point at `rules.ts` or `badges.ts`. |
 | Site didn't update after a change | It wasn't pushed to GitHub, the build failed, or the phone is showing a saved copy | **Vercel** → meanjoe → Deployments: is the newest one "Ready" with the right time? On the phone, pull to refresh or reopen the app. |
@@ -115,7 +126,7 @@ Ask Claude before doing any of these:
 - **The photo bucket's "Public" switch.** It must stay off. Turning it on would make anyone's progress photos viewable by link.
 - **Row Level Security (RLS)** settings on `meanjoe` tables. RLS is the rule that each person sees only their own rows. Turning it off exposes everyone's data.
 - **Editing rows by hand** in the Table Editor. It's easy to break the links between a day and its workouts or meals.
-- **Keys and environment variables** in Vercel → Settings → Environment Variables (environment variables are the app's private settings). The secret key must never go into Vercel or GitHub.
+- **Keys and environment variables** in Vercel → Settings → Environment Variables (environment variables are the app's private settings). The Supabase secret key must never go into Vercel or GitHub. `ANTHROPIC_API_KEY` does belong in Vercel, but never in GitHub, and never with `NEXT_PUBLIC_` in front of its name, which would expose it to everyone.
 - **Clearing Safari or website data on a phone** while it's offline with logs that haven't synced yet. Those queued logs would be lost.
 
 ---
@@ -140,10 +151,14 @@ Ask Claude before doing any of these:
 - **Every push to `main` goes live.** That includes edits made directly on github.com, so treat `main` as the live site. Changes pushed to any other branch get a private preview link instead of going live. Previews still use the real database, so anything you log there is real data.
 - **Rule numbers and wording are separate.** The rule numbers in `rules.ts` and some of the on-screen wording ("Read 10 pages", "Two 45-minute workouts") are written separately. Changing a rule means updating both, so ask Claude for the whole change, not one number.
 - **Default routine and containers only apply to new members.** Changing them won't touch existing accounts.
+- **Calorie numbers are estimates.** They're a guide, not a measurement. Portion size and hidden oil are the usual misses.
+- **Failed estimates count toward the 15.** The limit resets at midnight in the challenge's saved home zone. Re-logging a favorite never counts.
+- **Favorites save the text and numbers, not the photo.** Re-logging one as a meal fills in its notes, so that meal counts as logged.
+- **7-day averages skip blank days** and leave out today, since it isn't over. The weight trend does include today's weigh-in.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
 - **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
 - **Tested on a real iPhone:** opening a photo full screen and double-tap zoom (checked 2026-12-15).
 - **Days you haven't opened on a phone aren't available offline** (you'll see a "Rain delay" page). Today always works.
-- **A saved timezone that isn't used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended, but the saved zone isn't used anywhere.
+- **A saved timezone that's barely used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended. The saved zone is used only to decide when the daily estimate limit resets.
 - **Vercel's own settings say "Other"** for the framework, but a file in the code (`vercel.json`) overrides that to Next.js. This is harmless, but don't change the framework setting in the dashboard.
 - **The Vercel command-line tool** on this laptop is out of date (64 → 68). It works, but updating it is worthwhile: `npm i -g vercel@latest`.

@@ -143,7 +143,7 @@ export function DayScreen({ date: dateProp }: { date?: string }) {
         <>
           <WorkoutsCard date={date} workouts={bundle.workouts} status={status.categories.workouts} actions={actions} />
           <WaterCard entries={bundle.water} status={status.categories.water} actions={actions} />
-          <DietCard plan={challenge.diet_plan} meals={bundle.meals} noAlcohol={!!bundle.day?.no_alcohol} status={status.categories.diet} actions={actions} />
+          <DietCard date={date} plan={challenge.diet_plan} meals={bundle.meals} snacks={bundle.snacks} activeCalories={bundle.day?.active_calories ?? null} noAlcohol={!!bundle.day?.no_alcohol} status={status.categories.diet} actions={actions} />
           <ReadingCard day={bundle.day} lastBookId={lastBookId} status={status.categories.reading} actions={actions} />
           <PhotoCard
             photos={bundle.photos}

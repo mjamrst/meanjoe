@@ -35,6 +35,8 @@ export interface DayRow {
   mood: string | null;
   /** daily weigh-in in pounds; optional */
   weight_lb?: number | null;
+  /** typed in from Apple Health; reference only, never part of the calorie budget */
+  active_calories?: number | null;
   updated_at?: string;
 }
 
@@ -82,6 +84,53 @@ export interface Meal {
   meal: MealKind;
   photo_path: string | null;
   notes: string | null;
+  nutrition?: Nutrition | null;
+}
+
+export interface FoodItem {
+  name: string;
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+}
+
+/** Calorie and macro numbers on a meal, snack or favorite. Informational only: no rule reads this. */
+export interface Nutrition {
+  items: FoodItem[];
+  source: "ai" | "manual" | "favorite";
+  /** true once the user has changed AI or favorite numbers by hand */
+  adjusted: boolean;
+  /** one line on what the estimate was unsure about */
+  unsure: string | null;
+  /** the photo and notes these numbers were based on, to spot later changes */
+  basis: { photo_path: string | null; notes: string };
+}
+
+/** Snacks live apart from meals on purpose: nothing in rules.ts or badges.ts looks at them. */
+export interface Snack {
+  id: string;
+  user_id?: string;
+  day_id: string;
+  eaten_at: string; // ISO
+  photo_path: string | null;
+  notes: string | null;
+  nutrition: Nutrition | null;
+}
+
+export interface FoodFavorite {
+  id: string;
+  user_id?: string;
+  name: string;
+  notes: string | null;
+  nutrition: Nutrition;
+  created_at: string;
+}
+
+export interface NutritionSettings {
+  user_id: string;
+  calorie_target: number | null;
+  protein_target_g: number | null;
 }
 
 export interface WaterContainer {
@@ -122,6 +171,7 @@ export interface DayBundle {
   day: DayRow | null;
   workouts: Workout[];
   meals: Meal[];
+  snacks: Snack[];
   water: WaterEntry[];
   photos: ProgressPhoto[];
 }

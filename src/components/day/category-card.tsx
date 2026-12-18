@@ -76,12 +76,13 @@ export function CategoryCard({
  * Debounced autosave for free text. Local state wins while typing; pending edits are
  * flushed on blur, unmount, and when the page is hidden, so nothing typed is dropped.
  */
-export function useAutosave(initial: string, save: (v: string) => void, delay = 700) {
+export function useAutosave(initial: string, save: (v: string) => void | Promise<void>, delay = 700) {
   const [value, setValue] = useState(initial);
   const [seen, setSeen] = useState(initial);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<string | null>(null);
   const saveRef = useRef(save);
+  const lastSave = useRef<void | Promise<void>>(undefined);
   useEffect(() => {
     saveRef.current = save;
   });
@@ -98,8 +99,10 @@ export function useAutosave(initial: string, save: (v: string) => void, delay = 
     if (pending.current !== null) {
       const v = pending.current;
       pending.current = null;
-      saveRef.current(v);
+      lastSave.current = saveRef.current(v);
     }
+    // Resolves when the newest save is queued (even if blur already triggered it).
+    return Promise.resolve(lastSave.current);
   }, []);
 
   useEffect(() => {
@@ -107,7 +110,7 @@ export function useAutosave(initial: string, save: (v: string) => void, delay = 
     document.addEventListener("visibilitychange", onHide);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
-      flush();
+      void flush();
     };
   }, [flush]);
 

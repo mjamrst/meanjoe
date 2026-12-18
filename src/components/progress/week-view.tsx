@@ -8,11 +8,12 @@ import { lastWeight, weekCount, weekDates, weekOf, type DayCell } from "@/lib/st
 import { CATEGORIES } from "@/lib/types";
 import { CheckIcon, cx, ErrorState, LoadingScreen } from "../ui";
 import { CATEGORY_META } from "../day/category-card";
+import { NutritionWeek } from "./nutrition-week";
 import { dayHref, Legend, PageHeader, shortDate, Stat, stateLabel, useSeason, WeightStat } from "./shared";
 
 export function WeekView() {
   const challenge = useChallenge();
-  const { cd, today, bundles, cell } = useSeason(challenge);
+  const { cd, today, now, bundles, cell } = useSeason(challenge);
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -76,6 +77,7 @@ export function WeekView() {
         </ol>
       </section>
       <Legend />
+      <NutritionWeek key={w} bundles={bundles} start={challenge.start_date} lastDate={lastDate} today={now} />
     </div>
   );
 }

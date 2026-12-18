@@ -76,8 +76,23 @@ try {
   const aSigned = await A.c.storage.from(BUCKET).createSignedUrl(path, 60);
   check("A can sign own photo URL", !!aSigned.data?.signedUrl, aSigned.error);
 
+  // --- calorie tracking (positive controls) -----------------------------------
+  const nutrition = { items: [{ name: "x", calories: 1, protein_g: 0, carbs_g: 0, fat_g: 0 }] };
+  for (const [t, row] of [
+    ["snacks", { day_id: dayId, nutrition }],
+    ["food_favorites", { name: "x", nutrition }],
+    ["nutrition_settings", { calorie_target: 2000 }],
+  ] as const) {
+    const r = await A.c.from(t).insert(row);
+    check(`A writes own ${t}`, !r.error, r.error);
+  }
+  check("A claims an estimate", (await A.c.rpc("claim_estimate")).data === 14);
+  check("A cannot reset the estimate count", !!(await A.c.from("estimate_usage").update({ used: 0 }).eq("user_id", A.id)).error);
+  check("A cannot attach a progress photo to a snack", !!(await A.c.from("snacks").insert({ day_id: dayId, photo_path: path })).error);
+  check("non-member cannot claim an estimate", !!(await Cx.c.rpc("claim_estimate")).error);
+
   // --- B tries to read A ------------------------------------------------------
-  for (const t of ["challenges", "days", "water_entries", "progress_photos", "water_containers", "kb_routines", "members"]) {
+  for (const t of ["challenges", "days", "water_entries", "progress_photos", "water_containers", "kb_routines", "members", "snacks", "food_favorites", "nutrition_settings", "estimate_usage"]) {
     const r = await B.c.from(t).select("*").eq("user_id", A.id);
     check(`B cannot read A's ${t}`, !r.error && r.data?.length === 0, r.data ?? r.error);
   }

@@ -27,6 +27,7 @@ function day(date: string, o: { complete?: boolean; workouts?: Workout[]; water?
     day: { id: date, challenge_id: "c", date, day_number: 0, no_alcohol: complete, reading_done: complete, pages_read: o.pages ?? 10, book_id: null, passage: null, mood: null },
     workouts: o.workouts ?? [wk(date, 8, 45, true), wk(date, 18, 45, false)],
     meals: (["breakfast", "lunch", "dinner"] as const).map((m) => ({ id: m, day_id: date, meal: m, photo_path: o.mealPhotos ? "p" : null, notes: "x" })),
+    snacks: [],
     water: [{ id: "w", day_id: date, ounces: o.water ?? 128, label: null, logged_at: local(date, 9) }],
     photos: [
       { id: "f", day_id: date, angle: "front", path: "f" },

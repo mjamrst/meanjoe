@@ -15,7 +15,7 @@ import {
   type QueuedOp,
 } from "./outbox";
 import { applyToChallengeData, applyToList, emptyChallengeData, type ChallengeData } from "./overlay";
-import type { Book, Challenge, KbRoutine, WaterContainer } from "./types";
+import type { Book, Challenge, FoodFavorite, KbRoutine, NutritionSettings, WaterContainer } from "./types";
 
 // ---------------------------------------------------------------------------
 // Auth
@@ -170,18 +170,19 @@ export function useChallengeData(challengeId: string | undefined) {
       const rows = await unwrap(
         supabase()
           .from("days")
-          .select("*, workouts(*), meals(*), water_entries(*), progress_photos(*)")
+          .select("*, workouts(*), meals(*), snacks(*), water_entries(*), progress_photos(*)")
           .eq("challenge_id", challengeId!)
           .order("date"),
       );
       const out = emptyChallengeData();
       for (const r of rows as Array<Record<string, unknown>>) {
-        const { workouts, meals, water_entries, progress_photos, ...day } = r;
+        const { workouts, meals, snacks, water_entries, progress_photos, ...day } = r;
         const d = day as unknown as ChallengeData["days"][number];
         // Postgres numerics arrive as strings.
         out.days.push({ ...d, weight_lb: d.weight_lb == null ? null : Number(d.weight_lb) });
         out.workouts.push(...(workouts as ChallengeData["workouts"]));
         out.meals.push(...(meals as ChallengeData["meals"]));
+        out.snacks.push(...(snacks as ChallengeData["snacks"]));
         out.water_entries.push(
           ...(water_entries as ChallengeData["water_entries"]).map((w) => ({ ...w, ounces: Number(w.ounces) })),
         );
@@ -239,6 +240,32 @@ export function useRoutine() {
     "kb_routines",
     routineKey,
     () => supabase().from("kb_routines").select("*"),
+    !!user,
+  );
+  return { ...r, data: r.data ? (r.data[0] ?? null) : undefined };
+}
+
+export const favoritesKey = ["list", "food_favorites"] as const;
+export function useFavorites() {
+  const { user } = useAuth();
+  const r = useTable<FoodFavorite & Record<string, unknown>>(
+    "food_favorites",
+    favoritesKey,
+    () => supabase().from("food_favorites").select("*").order("created_at", { ascending: false }),
+    !!user,
+  );
+  const data = useMemo(() => r.data?.slice().sort((a, b) => a.name.localeCompare(b.name)), [r.data]);
+  return { ...r, data };
+}
+
+export const nutritionSettingsKey = ["list", "nutrition_settings"] as const;
+/** undefined = still loading, null = never asked, row with nulls = chose no target. */
+export function useNutritionSettings() {
+  const { user } = useAuth();
+  const r = useTable<NutritionSettings & Record<string, unknown>>(
+    "nutrition_settings",
+    nutritionSettingsKey,
+    () => supabase().from("nutrition_settings").select("*"),
     !!user,
   );
   return { ...r, data: r.data ? (r.data[0] ?? null) : undefined };

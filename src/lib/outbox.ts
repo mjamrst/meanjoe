@@ -12,6 +12,9 @@ export type Table =
   | "days"
   | "workouts"
   | "meals"
+  | "snacks"
+  | "food_favorites"
+  | "nutrition_settings"
   | "water_entries"
   | "progress_photos"
   | "water_containers"
@@ -260,4 +263,21 @@ export function flush(): Promise<void> {
     flushing = null;
   });
   return flushing;
+}
+
+/** Resolves true once everything this user queued has reached the server, false after `ms`. */
+export async function waitForSync(userId: string, ms = 20_000): Promise<boolean> {
+  const synced = () => !state.pending.some((p) => p.userId === userId);
+  await loadOutbox();
+  if (synced()) return true;
+  return new Promise((resolve) => {
+    const finish = (ok: boolean) => {
+      clearTimeout(timer);
+      off();
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(synced()), ms);
+    const off = subscribe(() => synced() && finish(true));
+    void flush();
+  });
 }

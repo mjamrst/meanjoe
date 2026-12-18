@@ -4,9 +4,10 @@ import { dayNumberFor } from "./dates";
 import { newId, stableId } from "./ids";
 import type { Op } from "./outbox";
 import { photoPath } from "./photos";
-import type { Book, Challenge, DayBundle, DayRow, MealKind, PhotoAngle, Workout } from "./types";
+import type { Book, Challenge, DayBundle, DayRow, MealKind, Nutrition, PhotoAngle, Snack, Workout } from "./types";
 
-type Patch = Partial<Pick<DayRow, "no_alcohol" | "reading_done" | "pages_read" | "book_id" | "passage" | "mood" | "weight_lb">>;
+type Patch = Partial<Pick<DayRow, "no_alcohol" | "reading_done" | "pages_read" | "book_id" | "passage" | "mood" | "weight_lb" | "active_calories">>;
+type EntryPatch = { notes?: string; nutrition?: Nutrition | null };
 
 export function useDayActions(challenge: Challenge, date: string, bundle: DayBundle) {
   const write = useWrite();
@@ -46,6 +47,11 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
       await write([{ op: { kind: "delete", table: "workouts", match: { id } }, cacheKey: key }]);
     },
 
+    /** Only the fields passed are written, so saving numbers never touches the photo. */
+    async patchMeal(meal: MealKind, patch: EntryPatch) {
+      const d = await dayId();
+      await withDay([{ kind: "upsert", table: "meals", row: { id: await mealId(d, meal), day_id: d, meal, ...patch } }]);
+    },
     async saveMealNotes(meal: MealKind, notes: string) {
       const d = await dayId();
       await withDay([{ kind: "upsert", table: "meals", row: { id: await mealId(d, meal), day_id: d, meal, notes } }]);
@@ -61,6 +67,30 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
       }
       ops.push({ kind: "upsert", table: "meals", row: { id: await mealId(d, meal), day_id: d, meal, photo_path: path } });
       if (old) ops.push({ kind: "remove", paths: [old] });
+      await withDay(ops);
+    },
+
+    async addSnack(init: EntryPatch & { eaten_at: string }) {
+      const row = { id: newId(), day_id: await dayId(), photo_path: null, notes: null, nutrition: null, ...init };
+      await withDay([{ kind: "upsert", table: "snacks", row }]);
+    },
+    async patchSnack(s: Snack, patch: EntryPatch & { eaten_at?: string }) {
+      await withDay([{ kind: "upsert", table: "snacks", row: { id: s.id, day_id: s.day_id, ...patch } }]);
+    },
+    async setSnackPhoto(s: Snack, blob: Blob | null) {
+      const ops: Op[] = [];
+      let path: string | null = null;
+      if (blob) {
+        path = photoPath(user!.id, challenge.id, date, "snack");
+        ops.push({ kind: "upload", path, blob, contentType: "image/jpeg" });
+      }
+      ops.push({ kind: "upsert", table: "snacks", row: { id: s.id, day_id: s.day_id, photo_path: path } });
+      if (s.photo_path) ops.push({ kind: "remove", paths: [s.photo_path] });
+      await withDay(ops);
+    },
+    async deleteSnack(s: Snack) {
+      const ops: Op[] = [{ kind: "delete", table: "snacks", match: { id: s.id } }];
+      if (s.photo_path) ops.push({ kind: "remove", paths: [s.photo_path] });
       await withDay(ops);
     },
 

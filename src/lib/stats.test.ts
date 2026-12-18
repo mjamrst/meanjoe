@@ -15,6 +15,7 @@ function fullDay(date: string, extra: { pages?: number; book?: string | null } =
       { id: `${date}-2`, day_id: date, type: "weights", started_at: iso(date, 18), duration_min: 60, outdoor: false, notes: null, kb_snapshot: null },
     ],
     meals: (["breakfast", "lunch", "dinner"] as const).map((m) => ({ id: `${date}-${m}`, day_id: date, meal: m, photo_path: null, notes: "food" })),
+    snacks: [],
     water: [{ id: `${date}-w`, day_id: date, ounces: 128, label: null, logged_at: iso(date, 9) }],
     photos: [
       { id: `${date}-f`, day_id: date, angle: "front", path: "f" },
@@ -23,7 +24,7 @@ function fullDay(date: string, extra: { pages?: number; book?: string | null } =
   };
 }
 function waterOnly(date: string, oz: number): DayBundle {
-  return { date, day: null, workouts: [], meals: [], water: [{ id: `${date}-w`, day_id: date, ounces: oz, label: null, logged_at: iso(date, 9) }], photos: [] };
+  return { date, day: null, workouts: [], meals: [], snacks: [], water: [{ id: `${date}-w`, day_id: date, ounces: oz, label: null, logged_at: iso(date, 9) }], photos: [] };
 }
 const map = (...bs: DayBundle[]) => new Map(bs.map((b) => [b.date, b]));
 

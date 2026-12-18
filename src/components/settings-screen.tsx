@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { updateChallenge } from "@/lib/challenge-actions";
-import { booksKey, containersKey, routineKey, useActiveChallenge, useAuth, useBooks, useContainers, useOutbox, useRoutine, useWrite } from "@/lib/data";
+import { booksKey, containersKey, favoritesKey, routineKey, useActiveChallenge, useAuth, useBooks, useContainers, useFavorites, useNutritionSettings, useOutbox, useRoutine, useWrite } from "@/lib/data";
 import { newId } from "@/lib/ids";
 import { supabase } from "@/lib/supabase/client";
 import type { Challenge, KbExercise } from "@/lib/types";
+import { TargetsForm } from "@/components/day/diet-summary";
 import { AddBook } from "@/components/day/reading-card";
 import { ArrowDownIcon, ArrowUpIcon, Button, Card, Field, Input, PlusIcon, Segmented, Textarea, TrashIcon } from "@/components/ui";
 
@@ -16,6 +17,7 @@ export function SettingsScreen() {
     <div className="flex flex-col gap-5 pt-6">
       <h1 className="font-display text-3xl uppercase">Playbook</h1>
       <ChallengeSection />
+      <NutritionSection />
       <ContainersSection />
       <RoutineSection />
       <BooksSection />
@@ -75,6 +77,33 @@ function ChallengeForm({ challenge: c }: { challenge: Challenge }) {
           Start a new challenge
         </Link>
       </div>
+    </Section>
+  );
+}
+
+function NutritionSection() {
+  const settings = useNutritionSettings();
+  const favorites = useFavorites();
+  const write = useWrite();
+  return (
+    <Section id="nutrition" title="Food targets">
+      <p className="text-xs text-muted">Private to you. Targets never affect whether a day is won.</p>
+      {settings.data !== undefined && <TargetsForm key={settings.data ? "set" : "new"} settings={settings.data} />}
+      {!!favorites.data?.length && (
+        <div>
+          <p className="mb-1 text-sm font-medium">Favorites</p>
+          <ul className="divide-y divide-border">
+            {favorites.data.map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-2 py-2">
+                <span className="min-w-0 truncate">{f.name}</span>
+                <Button size="sm" variant="danger" aria-label={`Remove ${f.name}`} onClick={() => void write([{ op: { kind: "delete", table: "food_favorites", match: { id: f.id } }, cacheKey: favoritesKey }])}>
+                  <TrashIcon className="size-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Section>
   );
 }
