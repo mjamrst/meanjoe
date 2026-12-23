@@ -82,16 +82,25 @@ export function mealLogged(m: Pick<Meal, "photo_path" | "notes"> | undefined): b
   return !!m && (!!m.photo_path || !!m.notes?.trim());
 }
 
-export function dietStatus(meals: Pick<Meal, "meal" | "photo_path" | "notes">[], noAlcohol: boolean): CategoryStatus {
+/**
+ * Diet is done with no alcohol plus either the quick check-off ("stuck to the plan")
+ * or all three meals logged. Calories never count.
+ */
+export function dietStatus(meals: Pick<Meal, "meal" | "photo_path" | "notes">[], noAlcohol: boolean, followed = false): CategoryStatus {
   const missing: string[] = [];
   let count = 0;
+  const unlogged: string[] = [];
   for (const kind of MEALS) {
     if (mealLogged(meals.find((m) => m.meal === kind))) count++;
-    else missing.push(`Log ${kind}`);
+    else unlogged.push(`Log ${kind}`);
   }
+  const food = followed || count === MEALS.length;
+  // Someone who has started logging meals sees which are left; otherwise the quick ask.
+  if (!food) missing.push(...(count > 0 ? unlogged : ["Check off your diet"]));
   if (!noAlcohol) missing.push("Confirm no alcohol");
   const done = missing.length === 0;
-  return { done, progress: (count + (noAlcohol ? 1 : 0)) / 4, missing };
+  const foodProgress = food ? 1 : count / MEALS.length;
+  return { done, progress: (foodProgress * 3 + (noAlcohol ? 1 : 0)) / 4, missing };
 }
 
 // ---------------------------------------------------------------------------
@@ -132,7 +141,7 @@ export interface DayStatus {
 export function dayStatus(b: Pick<DayBundle, "day" | "workouts" | "meals" | "water" | "photos">): DayStatus {
   const categories: DayStatus["categories"] = {
     workouts: workoutStatus(b.workouts),
-    diet: dietStatus(b.meals, b.day?.no_alcohol ?? false),
+    diet: dietStatus(b.meals, b.day?.no_alcohol ?? false, b.day?.diet_followed ?? false),
     water: waterStatus(b.water),
     reading: readingStatus(b.day?.reading_done ?? false, b.day?.pages_read ?? null),
     photo: photoStatus(b.photos),

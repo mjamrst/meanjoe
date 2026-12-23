@@ -6,7 +6,7 @@ import type { Op } from "./outbox";
 import { photoPath } from "./photos";
 import type { Book, Challenge, DayBundle, DayRow, MealKind, Nutrition, PhotoAngle, Snack, Workout } from "./types";
 
-type Patch = Partial<Pick<DayRow, "no_alcohol" | "reading_done" | "pages_read" | "book_id" | "passage" | "mood" | "weight_lb" | "active_calories">>;
+type Patch = Partial<Pick<DayRow, "no_alcohol" | "diet_followed" | "reading_done" | "pages_read" | "book_id" | "passage" | "mood" | "weight_lb" | "active_calories">>;
 type EntryPatch = { notes?: string; nutrition?: Nutrition | null };
 
 export function useDayActions(challenge: Challenge, date: string, bundle: DayBundle) {

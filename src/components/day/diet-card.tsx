@@ -4,7 +4,8 @@ import { dayTotals } from "@/lib/nutrition";
 import type { CategoryStatus } from "@/lib/rules";
 import { mealLogged } from "@/lib/rules";
 import { MEALS, type Meal, type MealKind, type Snack } from "@/lib/types";
-import { CheckIcon, CheckRow, PlateIcon, Textarea } from "../ui";
+import { useSyncExternalStore } from "react";
+import { CheckIcon, CheckRow, PlateIcon, Segmented, Textarea } from "../ui";
 import { CategoryCard, useAutosave } from "./category-card";
 import { DietSummary } from "./diet-summary";
 import { fromFavorite, NutritionPanel } from "./nutrition-panel";
@@ -14,23 +15,68 @@ import { Snacks } from "./snacks";
 const COLOR = "var(--c-diet)";
 const LABEL: Record<MealKind, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
 
-export function DietCard({ date, plan, meals, snacks, activeCalories, noAlcohol, status, actions }: { date: string; plan: string; meals: Meal[]; snacks: Snack[]; activeCalories: number | null; noAlcohol: boolean; status: CategoryStatus; actions: DayActions }) {
+export function DietCard({ date, plan, meals, snacks, activeCalories, noAlcohol, followed, status, actions }: { date: string; plan: string; meals: Meal[]; snacks: Snack[]; activeCalories: number | null; noAlcohol: boolean; followed: boolean; status: CategoryStatus; actions: DayActions }) {
+  const [mode, setMode] = useDietMode();
+  const followedRow = (
+    <CheckRow checked={followed} onChange={(v) => void actions.patchDay({ diet_followed: v })} label="Stuck to the plan today" sub="Every bite on plan. Zero cheats." color={COLOR} />
+  );
   return (
     <CategoryCard id="diet" icon={<PlateIcon className="size-6" />} title="Diet" color={COLOR} status={status} summary="Clean plate club. Zero cheats.">
+      <Segmented value={mode} onChange={setMode} options={[{ value: "quick", label: "Quick" }, { value: "detailed", label: "Detailed" }]} />
       {plan && (
         <p className="rounded-xl border-l-4 bg-surface-2 p-3 text-sm" style={{ borderColor: COLOR }}>
           <span className="block text-xs font-semibold uppercase tracking-wide text-muted">The plan</span>
           {plan}
         </p>
       )}
-      <DietSummary totals={dayTotals({ meals, snacks })} active={activeCalories} actions={actions} />
-      {MEALS.map((kind) => (
-        <MealRow key={kind} kind={kind} meal={meals.find((m) => m.meal === kind)} actions={actions} />
-      ))}
-      <Snacks date={date} snacks={snacks} actions={actions} />
+      {mode === "quick" ? (
+        followedRow
+      ) : (
+        <>
+          <DietSummary totals={dayTotals({ meals, snacks })} active={activeCalories} actions={actions} />
+          {MEALS.map((kind) => (
+            <MealRow key={kind} kind={kind} meal={meals.find((m) => m.meal === kind)} actions={actions} />
+          ))}
+          <Snacks date={date} snacks={snacks} actions={actions} />
+          {/* Checked off the quick way? Show it here too, so it can be unchecked. */}
+          {followed && followedRow}
+        </>
+      )}
       <CheckRow checked={noAlcohol} onChange={(v) => void actions.patchDay({ no_alcohol: v })} label="No alcohol today" sub="Not a drop. Not a sip." color={COLOR} />
+      <p className="text-xs text-muted">
+        {mode === "quick" ? "Want calories and meal photos? Switch to Detailed. Nothing you logged is lost." : "Log all three meals, or switch to Quick and just check it off."}
+      </p>
     </CategoryCard>
   );
+}
+
+// Which Diet view this phone shows. Saved on the device; Quick unless chosen otherwise.
+type DietMode = "quick" | "detailed";
+const MODE_KEY = "mj-diet-mode";
+const modeListeners = new Set<() => void>();
+function readMode(): DietMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === "detailed" ? "detailed" : "quick";
+  } catch {
+    return "quick";
+  }
+}
+function useDietMode(): [DietMode, (m: DietMode) => void] {
+  const mode = useSyncExternalStore(
+    (cb) => {
+      modeListeners.add(cb);
+      return () => void modeListeners.delete(cb);
+    },
+    readMode,
+    () => "quick" as const,
+  );
+  const set = (m: DietMode) => {
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {}
+    modeListeners.forEach((l) => l());
+  };
+  return [mode, set];
 }
 
 function MealRow({ kind, meal, actions }: { kind: MealKind; meal: Meal | undefined; actions: DayActions }) {

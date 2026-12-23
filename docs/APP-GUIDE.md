@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-18 (calorie tracking: snacks, AI estimates, targets, favorites, weekly averages)_
+_Last updated: 2026-12-23 (Diet card: Quick and Detailed views)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -65,7 +65,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 |---|---|
 | Wording, labels, button text | In the file for that screen or card (see section 2). Just name the screen and quote the text. Celebration lines like "Ball game." are in `celebration.tsx`. |
 | Colors, fonts, overall look | `src/app/globals.css` for colors (light and dark). Fonts are set in `src/app/layout.tsx`. |
-| Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, 3 meals plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
+| Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, diet checked off or 3 meals logged, plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
 | Workout types (Walk, Run, Bike, Weights, Hybrid) | The list is in `src/lib/types.ts` and the labels in `workouts-card.tsx`, but the database also has its own list of allowed types. Adding or renaming a type needs a database change too, so ask Claude for the whole thing. The kettlebell circuit is a switch inside Weights. |
 | Default kettlebell routine and water containers | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
 | Badges, milestones, streak trophies | `src/lib/badges.ts` |
@@ -77,6 +77,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
 | Weigh-in (daily weight) | Entered on the Progress photo card (`photo-card.tsx`) and saved on each day as `weight_lb` (pounds). It's optional and doesn't affect whether a day is won. The Week and Month screens show the latest weigh-in in that week or month (`lastWeight` in `src/lib/stats.ts`). |
 | Calorie and protein targets | Each person sets their own in Playbook → Food targets. New people are asked the first time they open the Diet card. |
+| Diet card: Quick and Detailed | The switch at the top of the Diet card (`diet-card.tsx`). **Quick** is one checkmark, "Stuck to the plan today", plus no alcohol. **Detailed** is the full meal, calorie and snack logging. Either way completes Diet, as long as no alcohol is checked. The checkmark is saved on each day as `diet_followed`. Which view you see is remembered on each phone separately, and starts on Quick. |
 | Snacks | `snacks.tsx`. Optional, any number a day. They count toward calories but never toward a complete day, streaks or badges. |
 | AI model or its instructions | `src/lib/estimate-server.ts` (`MODEL` and `SYSTEM`). A different model changes the cost per estimate. |
 | The limit of 15 estimates a day | Lives in the database (`claim_estimate`), so nobody can get around it. Changing it needs a database change, plus the number in `nutrition.ts`. |
@@ -97,7 +98,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | Photos not uploading or not showing | Bad connection, a file over 10 MB, or a storage permission problem | **App:** retry on wifi. **Supabase** → Storage → `meanjoe-photos`: is there a folder for that user with files in it? |
 | Calorie estimates not working | The key is missing or wrong, Anthropic credits ran out or hit the spend limit, or the person used all 15 for the day | **App:** read the message under the meal. "Aren't set up yet" means the key is missing. **Vercel** → Settings → Environment Variables: is `ANTHROPIC_API_KEY` there? (After adding it, redeploy.) **platform.claude.com** → Billing: any credits left? **Vercel** → Logs: search "estimate". |
 | Wrong day or date showing | The phone's clock or timezone is off ("today" follows the phone) | **The phone's** Settings → Date & Time. Then check the challenge start date in Playbook. |
-| Badge or completion not triggering | A rule isn't actually met (for example, workouts less than 3 hours apart, or a meal with no note or photo) | **App:** the card lists what's still missing. If it looks wrong, give Claude the day and point at `rules.ts` or `badges.ts`. |
+| Badge or completion not triggering | A rule isn't actually met (for example, workouts less than 3 hours apart, or no alcohol not checked) | **App:** the card lists what's still missing. If it looks wrong, give Claude the day and point at `rules.ts` or `badges.ts`. |
 | Site didn't update after a change | It wasn't pushed to GitHub, the build failed, or the phone is showing a saved copy | **Vercel** → meanjoe → Deployments: is the newest one "Ready" with the right time? On the phone, pull to refresh or reopen the app. |
 | Site is down | A Vercel or Supabase outage, or a broken deploy | **Vercel** → Deployments: is the latest marked "Error"? **Supabase** → project home: is the project paused or unhealthy? Also check status.vercel.com and status.supabase.com. |
 
@@ -154,6 +155,7 @@ Ask Claude before doing any of these:
 - **Calorie numbers are estimates.** They're a guide, not a measurement. Portion size and hidden oil are the usual misses.
 - **Failed estimates count toward the 15.** The limit resets at midnight in the challenge's saved home zone. Re-logging a favorite never counts.
 - **Favorites save the text and numbers, not the photo.** Re-logging one as a meal fills in its notes, so that meal counts as logged.
+- **Quick days have no calorie numbers.** Days checked off in Quick view show as blank in the 7-day averages, and the "all three meal photos" badge only comes from Detailed days.
 - **7-day averages skip blank days** and leave out today, since it isn't over. The weight trend does include today's weigh-in.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
 - **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.

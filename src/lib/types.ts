@@ -28,6 +28,8 @@ export interface DayRow {
   date: string;
   day_number: number;
   no_alcohol: boolean;
+  /** quick check-off: "stuck to the plan today"; an alternative to logging every meal */
+  diet_followed?: boolean;
   reading_done: boolean;
   pages_read: number | null;
   book_id: string | null;

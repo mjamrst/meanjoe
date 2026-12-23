@@ -110,8 +110,16 @@ describe("diet", () => {
     expect(dietStatus(all, false).missing).toEqual(["Confirm no alcohol"]);
   });
   it("whitespace-only notes don't count", () => {
-    const s = dietStatus([meal("breakfast", null, "   ")], true);
-    expect(s.missing).toContain("Log breakfast");
+    const s = dietStatus([meal("breakfast", null, "   "), meal("lunch", "p")], true);
+    expect(s.missing).toEqual(["Log breakfast", "Log dinner"]);
+  });
+  it("quick check-off plus no-alcohol completes without meals", () => {
+    expect(dietStatus([], true, true)).toEqual({ done: true, progress: 1, missing: [] });
+    expect(dietStatus([], false, true).missing).toEqual(["Confirm no alcohol"]);
+  });
+  it("asks for the quick check-off when nothing is logged", () => {
+    expect(dietStatus([], true).missing).toEqual(["Check off your diet"]);
+    expect(dietStatus([], false).progress).toBe(0);
   });
 });
 

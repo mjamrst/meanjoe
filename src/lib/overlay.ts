@@ -48,7 +48,7 @@ export function emptyChallengeData(): ChallengeData {
   return { days: [], workouts: [], meals: [], snacks: [], water_entries: [], progress_photos: [] };
 }
 
-const DAY_DEFAULTS = { no_alcohol: false, reading_done: false, pages_read: null, book_id: null, passage: null, mood: null };
+const DAY_DEFAULTS = { no_alcohol: false, diet_followed: false, reading_done: false, pages_read: null, book_id: null, passage: null, mood: null };
 
 /** Group flat challenge data into per-date bundles. */
 export function bundlesByDate(data: ChallengeData): Map<string, DayBundle> {
