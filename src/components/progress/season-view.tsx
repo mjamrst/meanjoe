@@ -157,7 +157,7 @@ function TrophyShelf({ t }: { t: TrophyCase }) {
             <span aria-hidden className={cx("text-2xl", !b.count && "opacity-30 grayscale")}>{b.emoji}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{b.name}</span>
-              <span className="block truncate text-[11px] text-muted">{b.desc}</span>
+              <span className="block text-[11px] leading-snug text-muted">{b.desc}</span>
             </span>
             <span className={cx("font-display text-lg font-bold", b.count ? "text-gold-strong" : "text-muted")} aria-label={`earned ${b.count} times`}>
               ×{b.count}
