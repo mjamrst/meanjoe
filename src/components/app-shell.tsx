@@ -15,7 +15,7 @@ export function useChallenge(): Challenge {
   return c;
 }
 
-const NO_CHALLENGE_OK = ["/onboarding", "/join", "/settings"];
+const NO_CHALLENGE_OK = ["/onboarding", "/join", "/settings", "/routines"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -67,7 +67,7 @@ function BottomNav({ path }: { path: string }) {
     { href: "/week", label: "Week", icon: WeekIcon, active: path === "/week" },
     { href: "/month", label: "Month", icon: CalendarIcon, active: path === "/month" },
     { href: "/season", label: "Season", icon: GridIcon, active: path === "/season" || path === "/photos" || path === "/passages" },
-    { href: "/settings", label: "Playbook", icon: GearIcon, active: path === "/settings" },
+    { href: "/settings", label: "Playbook", icon: GearIcon, active: path === "/settings" || path === "/routines" },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/90 backdrop-blur pb-safe">

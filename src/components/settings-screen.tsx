@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { updateChallenge } from "@/lib/challenge-actions";
-import { booksKey, containersKey, favoritesKey, routineKey, useActiveChallenge, useAuth, useBooks, useContainers, useFavorites, useNutritionSettings, useOutbox, useRoutine, useWrite } from "@/lib/data";
+import { booksKey, containersKey, favoritesKey, useActiveChallenge, useAuth, useBooks, useContainers, useFavorites, useNutritionSettings, useOutbox, useRoutines, useWrite } from "@/lib/data";
 import { newId } from "@/lib/ids";
 import { supabase } from "@/lib/supabase/client";
-import type { Challenge, KbExercise } from "@/lib/types";
+import type { Challenge } from "@/lib/types";
 import { TargetsForm } from "@/components/day/diet-summary";
 import { AddBook } from "@/components/day/reading-card";
-import { ArrowDownIcon, ArrowUpIcon, Button, Card, Field, Input, PlusIcon, Segmented, Textarea, TrashIcon } from "@/components/ui";
+import { Button, Card, ChevronIcon, DumbbellIcon, Field, Input, PlusIcon, Segmented, Textarea, TrashIcon } from "@/components/ui";
 
 export function SettingsScreen() {
   return (
@@ -167,76 +167,18 @@ function ContainerRow({ name, ounces, onSave, onDelete }: { name: string; ounces
 }
 
 function RoutineSection() {
-  const routine = useRoutine();
-  if (routine.isLoading) return <Section id="routine" title="Kettlebell routine"><div className="h-24 animate-pulse rounded-xl bg-surface-2" /></Section>;
-  return <RoutineEditor initial={routine.data ? { sets: routine.data.sets, exercises: routine.data.exercises } : { sets: 3, exercises: [] }} />;
-}
-
-function RoutineEditor({ initial }: { initial: { sets: number; exercises: KbExercise[] } }) {
-  const { user } = useAuth();
-  const write = useWrite();
-  const [draft, setDraft] = useState(initial);
-  const [saved, setSaved] = useState(false);
-
-  const patch = (i: number, p: Partial<KbExercise>) => setDraft({ ...draft, exercises: draft.exercises.map((e, j) => (j === i ? { ...e, ...p } : e)) });
-  const move = (i: number, d: -1 | 1) => {
-    const ex = draft.exercises.slice();
-    const j = i + d;
-    if (j < 0 || j >= ex.length) return;
-    [ex[i], ex[j]] = [ex[j], ex[i]];
-    setDraft({ ...draft, exercises: ex });
-  };
-
+  const routines = useRoutines();
+  const n = routines.data?.filter((r) => !r.archived_at).length;
   return (
-    <Section id="routine" title="Kettlebell routine">
-      <p className="text-xs text-muted">Changes apply to future workouts. Logged workouts keep exactly what you did.</p>
-      <div className="flex items-center justify-between">
-        <span className="font-medium">Sets</span>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setDraft({ ...draft, sets: Math.max(1, draft.sets - 1) })} aria-label="Fewer sets">−</Button>
-          <span className="w-8 text-center font-display text-xl">{draft.sets}</span>
-          <Button size="sm" variant="secondary" onClick={() => setDraft({ ...draft, sets: Math.min(20, draft.sets + 1) })} aria-label="More sets">+</Button>
-        </div>
-      </div>
-      <ol className="flex flex-col gap-3">
-        {draft.exercises.map((e, i) => (
-          <li key={e.id} className="flex flex-col gap-2 rounded-xl border border-border p-3">
-            <div className="flex gap-2">
-              <Input value={e.name} maxLength={80} onChange={(ev) => patch(i, { name: ev.target.value })} aria-label="Exercise name" />
-              <Input className="w-20" type="number" inputMode="numeric" min={1} value={e.reps} onChange={(ev) => patch(i, { reps: Math.max(1, Number(ev.target.value) || 1) })} aria-label="Reps" />
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-44">
-                <Segmented
-                  value={e.per_side ? "side" : "total"}
-                  onChange={(v) => patch(i, { per_side: v === "side" })}
-                  options={[{ value: "total", label: "Reps" }, { value: "side", label: "Per arm" }]}
-                />
-              </div>
-              <span className="flex-1" />
-              <Button size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><ArrowUpIcon className="size-4" /></Button>
-              <Button size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === draft.exercises.length - 1} aria-label="Move down"><ArrowDownIcon className="size-4" /></Button>
-              <Button size="sm" variant="danger" onClick={() => setDraft({ ...draft, exercises: draft.exercises.filter((_, j) => j !== i) })} aria-label="Remove exercise"><TrashIcon className="size-4" /></Button>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <Button variant="secondary" onClick={() => setDraft({ ...draft, exercises: [...draft.exercises, { id: newId(), name: "New exercise", reps: 10, per_side: false }] })}>
-        <PlusIcon /> Add exercise
-      </Button>
-      <div className="flex items-center gap-3">
-        <Button
-          onClick={() => {
-            const exercises = draft.exercises.filter((e) => e.name.trim()).map((e) => ({ ...e, name: e.name.trim() }));
-            void write([{ op: { kind: "upsert", table: "kb_routines", row: { user_id: user!.id, sets: draft.sets, exercises } }, cacheKey: routineKey }]);
-            setSaved(true);
-            setTimeout(() => setSaved(false), 2000);
-          }}
-        >
-          Save routine
-        </Button>
-        {saved && <span className="text-sm text-ok">Saved</span>}
-      </div>
+    <Section id="routine" title="Workout routines">
+      <Link href="/routines" className="-m-1 flex min-h-12 items-center gap-3 rounded-xl p-1 transition active:scale-[0.98]">
+        <DumbbellIcon className="size-6 text-workouts" />
+        <span className="flex-1">
+          <span className="block font-semibold">{n == null ? "My routines" : `${n} routine${n === 1 ? "" : "s"}`}</span>
+          <span className="block text-xs text-muted">Add, edit and see your progress. Private to you.</span>
+        </span>
+        <ChevronIcon className="size-5 text-muted" />
+      </Link>
     </Section>
   );
 }

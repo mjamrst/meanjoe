@@ -44,20 +44,65 @@ export interface DayRow {
   updated_at?: string;
 }
 
-export interface KbExercise {
+export type RoutineKind = "straight" | "circuit";
+
+export interface RoutineExercise {
   id: string;
   name: string;
-  reps: number;
-  per_side: boolean;
-}
-
-export interface KbRoutine {
-  user_id: string;
+  /** ignored for circuits, where the routine's rounds apply */
   sets: number;
-  exercises: KbExercise[];
+  /** wording only: "3 sets" or "3 rounds" */
+  count_as: "sets" | "rounds";
+  /** free text, so ranges work: "6–8 per side", "30–45 seconds" */
+  target: string;
+  /** free text: "35 lb", "two 35s", "bodyweight" */
+  weight: string;
+  cue: string;
 }
 
-/** What was actually done in one kettlebell workout. Frozen at log time. */
+/** A person's own workout plan. Private to them (enforced by the database). */
+export interface Routine {
+  id: string;
+  user_id?: string;
+  name: string;
+  note: string;
+  kind: RoutineKind;
+  rounds: number;
+  rest: string;
+  /** usual day, 0 = Sunday; null = no usual day */
+  weekday: number | null;
+  position: number;
+  exercises: RoutineExercise[];
+  archived_at: string | null;
+  created_at: string;
+}
+
+export type CountUnit = "reps" | "sec" | "min";
+
+export interface RoutineLogExercise {
+  name: string;
+  count_as: "sets" | "rounds";
+  target: string;
+  target_weight: string;
+  cue: string;
+  /** what was actually used */
+  weight: string;
+  /** null when the target has nothing to count */
+  unit: CountUnit | null;
+  sets: Array<{ done: boolean; count: number | null }>;
+}
+
+/** What was actually done in one routine workout. A frozen copy: later routine edits never reach it. */
+export interface RoutineLog {
+  routine_id: string;
+  routine_name: string;
+  kind: RoutineKind;
+  rest: string;
+  note: string;
+  exercises: RoutineLogExercise[];
+}
+
+/** The original kettlebell log format. Kept so older workouts stay viewable; new ones use RoutineLog. */
 export interface KbSnapshot {
   sets: number;
   exercises: Array<{
@@ -78,6 +123,7 @@ export interface Workout {
   outdoor: boolean;
   notes: string | null;
   kb_snapshot: KbSnapshot | null;
+  routine_log?: RoutineLog | null;
   created_at?: string;
 }
 

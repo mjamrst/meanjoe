@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-29 (Save image confirmed on iPhone)_
+_Last updated: 2026-12-29 (personal workout routines)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -37,6 +37,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | `src/app/(app)/onboarding/` | First-time setup: start date and diet plan. |
 | `src/components/` | The building blocks of each screen. ("Component" just means a reusable piece of a screen.) |
 | `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. Inside the Diet card: `diet-summary.tsx` (calories, protein, targets), `snacks.tsx`, and `nutrition-panel.tsx` (estimate, edit, favorites). The weigh-in box lives in `photo-card.tsx`. |
+| `src/components/routines/` | The Routines screen (opened from Playbook): the list, the routine editor, the exercise progress chart, and `routine-checklist.tsx`, the set boxes you tap while logging. |
 | `src/components/progress/` | The Week, Month and Season views. `nutrition-week.tsx` is the 7-day averages and weight trend on Week. |
 | `src/components/photos/`, `passages/` | Film room and Passages. `photos/compare-viewer.tsx` is the full-screen before-and-after view. |
 | `src/components/settings-screen.tsx` | Playbook (settings). |
@@ -48,10 +49,12 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | `src/lib/badges.ts` | Badges, milestones and streak trophies. |
 | `src/lib/nutrition.ts` | Calorie math: daily totals, calories left, 7-day averages, weight trend. Kept apart from the rules and badges on purpose. |
 | `src/app/api/estimate/`, `src/lib/estimate-server.ts` | The estimate service that runs on Vercel, including which AI model is used and its instructions. |
+| `src/lib/routines.ts` | Routine logic: building the checklist, saving a copy of what you did, and exercise history. Kept apart from the rules and badges on purpose. |
 | `src/lib/outbox.ts` | The save queue that holds logs made offline until they're sent. |
 | `src/app/globals.css` | Colors, theme and animations. |
 | `src/proxy.ts` | The doorman: sends signed-out visitors to the login screen. |
 | `supabase/migrations/` | The database blueprint. A "migration" is a recorded, step-by-step change to the database's structure. |
+| `supabase/seeds/` | One-off data loaders that never run on their own. `kettlebell_routines.sql` loads the four kettlebell routines into one account; whoever runs it fills in the email at that moment. |
 | `public/sw.js` | The service worker, a helper that lets the app open offline. |
 | `scripts/` | One-off tools: the privacy test (`rls-test`) and the app-icon maker. |
 | `*.test.ts` files | Automatic checks that the rules, badges and stats still work. |
@@ -66,8 +69,10 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | Wording, labels, button text | In the file for that screen or card (see section 2). Just name the screen and quote the text. Celebration lines like "Ball game." are in `celebration.tsx`. |
 | Colors, fonts, overall look | `src/app/globals.css` for colors (light and dark). Fonts are set in `src/app/layout.tsx`. |
 | Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, diet checked off or 3 meals logged (a breakfast fast counts as breakfast), plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
-| Workout types (Walk, Run, Bike, Weights, Hybrid) | The list is in `src/lib/types.ts` and the labels in `workouts-card.tsx`, but the database also has its own list of allowed types. Adding or renaming a type needs a database change too, so ask Claude for the whole thing. The kettlebell circuit is a switch inside Weights. |
-| Default kettlebell routine and water containers | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
+| Workout types (Walk, Run, Bike, Weights, Hybrid) | The list is in `src/lib/types.ts` and the labels in `workouts-card.tsx`, but the database also has its own list of allowed types. Adding or renaming a type needs a database change too, so ask Claude for the whole thing. Kettlebell routines are a switch inside Weights. |
+| Your workout routines | In the app: **Playbook → Workout routines**. Add, edit, reorder, duplicate, archive or delete them there; no code needed. See section 8. |
+| How routines look or work | `src/components/routines/` for the screens, `src/lib/routines.ts` for the logic. |
+| Default routine ("Original circuit") and water containers for new people | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
 | Badges, milestones, streak trophies | `src/lib/badges.ts` |
 | Celebration animations | `celebration.tsx` for the content, `globals.css` for the motion, `components/day/category-card.tsx` for the glow when a card is finished |
 | Daily view (Today or a past day) | `src/components/day/` |
@@ -149,10 +154,30 @@ Ask Claude before doing any of these:
 
 ---
 
+## 8. Workout routines
+
+**Where they live.** Playbook → Workout routines. In the database they're in the `routines` table of the `meanjoe` schema, one row per routine.
+
+**What a routine holds.** A name, an optional note, rest time, an optional usual day, and an ordered list of exercises. Each exercise has sets, a target ("6–8 per side"), a weight ("two 35s") and an optional cue. A routine is either **straight sets** (finish one exercise, then the next) or a **circuit** (every exercise once per round).
+
+**Logging one.** Today → Workouts → Log workout → Weights. If a routine's usual day matches, it opens by itself; otherwise turn on "Kettlebell routine" and pick one. Tap a box for each set. The weight starts at what you used last time. A half-finished checklist is kept on that phone until you log it, even if the app closes.
+
+**Past logs never change.** Logging saves a separate copy of what you did (`routine_log` on the workout). Editing, archiving or deleting a routine can't touch it. Workouts logged before routines existed keep their original format (`kb_snapshot`) and still open.
+
+**Progress.** Routines → Progress shows weight and reps over time for one exercise. It matches exercises by name, so "Single-arm row" in two routines shares one chart, and renaming an exercise starts a new one.
+
+**Privacy.** Every routine belongs to the person who made it. The database itself refuses to show or change anyone else's (Row Level Security), so it doesn't depend on the screens. There's no sharing feature.
+
+**Rules.** Routines don't affect what counts as a workout or a day. That's still start time, minutes and outdoors.
+
+---
+
 ## Worth knowing
 
 - **Every push to `main` goes live.** That includes edits made directly on github.com, so treat `main` as the live site. Changes pushed to any other branch get a private preview link instead of going live. Previews still use the real database, so anything you log there is real data.
 - **Rule numbers and wording are separate.** The rule numbers in `rules.ts` and some of the on-screen wording ("Read 10 pages", "Two 45-minute workouts") are written separately. Changing a rule means updating both, so ask Claude for the whole change, not one number.
+- **The old single-routine table (`kb_routines`) is still in the database** as a backup. The app no longer uses it.
+- **A pair of bells is charted as the total.** "Two 35s" shows as 70 lb. For a range like "20–25 lb", the chart uses the higher number.
 - **Default routine and containers only apply to new members.** Changing them won't touch existing accounts.
 - **Calorie numbers are estimates.** They're a guide, not a measurement. Portion size and hidden oil are the usual misses.
 - **Failed estimates count toward the 15.** The limit resets at midnight in the challenge's saved home zone. Re-logging a favorite never counts.

@@ -9,10 +9,10 @@
  * - Everything else (Supabase API, auth, signed photo URLs) is never touched or cached,
  *   so private data and progress photos are never stored by this worker.
  */
-const VERSION = "mj-v2";
+const VERSION = "mj-v3";
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
-const SHELL_PAGES = ["/", "/week", "/month", "/season", "/photos", "/passages", "/settings", "/login"];
+const SHELL_PAGES = ["/", "/week", "/month", "/season", "/photos", "/passages", "/settings", "/routines", "/login"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

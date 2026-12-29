@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { useRoutine } from "@/lib/data";
+import { useEffect, useState } from "react";
+import { useAuth, useExerciseLogs, useRoutines } from "@/lib/data";
 import type { DayActions } from "@/lib/day-actions";
 import { formatTime, isoToLocalHHMM, localDateTimeToISO } from "@/lib/dates";
 import { newId } from "@/lib/ids";
+import { buildLog, finalizeLog, routineForDay, setTotals } from "@/lib/routines";
 import type { WorkoutStatus } from "@/lib/rules";
-import { WORKOUT_TYPES, type KbRoutine, type KbSnapshot, type Workout, type WorkoutType } from "@/lib/types";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/workout-draft";
+import { WORKOUT_TYPES, type KbSnapshot, type RoutineLog, type Workout, type WorkoutType } from "@/lib/types";
 import { Button, CheckIcon, cx, DumbbellIcon, Field, Input, PlusIcon, Segmented, Sheet, Textarea, Toggle, TrashIcon } from "../ui";
+import { RoutineChecklist } from "../routines/routine-checklist";
 import { CategoryCard } from "./category-card";
 
 const COLOR = "var(--c-workouts)";
@@ -43,6 +46,7 @@ export function WorkoutsCard({ date, workouts, status, actions }: { date: string
               </span>
               <span className="block truncate text-xs text-muted">
                 {formatTime(w.started_at)} · {w.outdoor ? "Outdoors" : "Indoors"}
+                {w.routine_log ? ` · ${routineSummary(w.routine_log)}` : ""}
                 {w.kb_snapshot ? ` · KB circuit, ${w.kb_snapshot.sets} sets` : ""}
                 {w.notes ? ` · ${w.notes}` : ""}
               </span>
@@ -81,12 +85,9 @@ export function WorkoutsCard({ date, workouts, status, actions }: { date: string
   );
 }
 
-function snapshotFrom(r: KbRoutine | null | undefined): KbSnapshot {
-  const sets = r?.sets ?? 3;
-  return {
-    sets,
-    exercises: (r?.exercises ?? []).map((e) => ({ name: e.name, per_side: e.per_side, weight_lb: null, reps: Array.from({ length: sets }, () => e.reps) })),
-  };
+function routineSummary(log: RoutineLog) {
+  const { done, total } = setTotals(log);
+  return `${log.routine_name}, ${done}/${total} sets`;
 }
 
 function nowHHMM() {
@@ -107,19 +108,42 @@ function WorkoutForm({
   onSave: (w: Omit<Workout, "day_id" | "user_id" | "created_at">) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
-  const routine = useRoutine();
-  const [type, setType] = useState<WorkoutType>(initial?.type ?? "walk");
-  const [time, setTime] = useState(initial ? isoToLocalHHMM(initial.started_at) : nowHHMM());
-  const [duration, setDuration] = useState(String(initial?.duration_min ?? 45));
-  const [outdoor, setOutdoor] = useState(initial?.outdoor ?? suggestOutdoor);
-  const [notes, setNotes] = useState(initial?.notes ?? "");
-  const [kb, setKb] = useState<KbSnapshot | null>(initial?.kb_snapshot ?? null);
-  const [circuit, setCircuit] = useState(initial?.kb_snapshot != null);
+  const { user } = useAuth();
+  const routines = useRoutines();
+  const logs = useExerciseLogs();
+  // A half-ticked checklist survives closing the sheet or the phone dropping the app.
+  const [draft, setDraft] = useState(() => (initial ? null : loadDraft(user?.id, date)));
+  const [type, setType] = useState<WorkoutType>(initial?.type ?? draft?.type ?? "walk");
+  const [time, setTime] = useState(initial ? isoToLocalHHMM(initial.started_at) : (draft?.time ?? nowHHMM()));
+  const [duration, setDuration] = useState(String(initial?.duration_min ?? draft?.duration ?? 45));
+  const [outdoor, setOutdoor] = useState(initial?.outdoor ?? draft?.outdoor ?? suggestOutdoor);
+  const [notes, setNotes] = useState(initial?.notes ?? draft?.notes ?? "");
   const [busy, setBusy] = useState(false);
   const mins = Number(duration);
   const valid = Number.isInteger(mins) && mins >= 1 && mins <= 600 && /^\d\d:\d\d$/.test(time);
 
-  const snapshot = type === "weights" && circuit ? (kb ?? snapshotFrom(routine.data)) : null;
+  // Workouts logged before routines keep their original format and editor.
+  const [kb, setKb] = useState<KbSnapshot | null>(initial?.kb_snapshot ?? null);
+  const legacy = initial?.kb_snapshot != null;
+
+  const active = routines.data?.filter((r) => !r.archived_at) ?? [];
+  const todays = routineForDay(active, date);
+  const [useRoutineChoice, setUseRoutine] = useState<boolean | null>(initial ? legacy || !!initial.routine_log : draft ? true : null);
+  // On a routine's usual day, picking Weights opens it straight away.
+  const routineOn = type === "weights" && (useRoutineChoice ?? !!todays);
+  const [pickedId, setPickedId] = useState<string | null>(draft?.routineId ?? null);
+  const picked = active.find((r) => r.id === pickedId) ?? todays ?? active[0];
+  // One checklist per routine, so switching and switching back loses nothing.
+  const [checklists, setChecklists] = useState<Record<string, RoutineLog>>(draft?.logs ?? {});
+  const [savedLog, setSavedLog] = useState<RoutineLog | null>(initial?.routine_log ?? null);
+  const log = !routineOn || legacy ? null : (savedLog ?? (picked ? (checklists[picked.id] ?? buildLog(picked, logs.data)) : null));
+
+  const isNew = !initial;
+  const pickedKey = picked?.id;
+  useEffect(() => {
+    if (!isNew || !routineOn || !pickedKey || !Object.keys(checklists).length) return;
+    saveDraft(user?.id, date, { type, time, duration, outdoor, notes, routineId: pickedKey, logs: checklists });
+  }, [isNew, routineOn, pickedKey, checklists, user?.id, date, type, time, duration, outdoor, notes]);
 
   function chooseType(t: WorkoutType) {
     setType(t);
@@ -139,8 +163,10 @@ function WorkoutForm({
           duration_min: mins,
           outdoor,
           notes: notes.trim() || null,
-          kb_snapshot: snapshot,
+          kb_snapshot: legacy && routineOn ? kb : null,
+          routine_log: log && finalizeLog(log),
         });
+        if (isNew && log) clearDraft(user?.id, date);
         setBusy(false);
       }}
       className="flex flex-col gap-4"
@@ -166,16 +192,59 @@ function WorkoutForm({
       <Toggle checked={outdoor} onChange={setOutdoor} label="Outdoors" sub="One of today's two has to be outside" color={COLOR} />
 
       {type === "weights" && (
-        <Toggle checked={circuit} onChange={setCircuit} label="Kettlebell circuit" sub="Log sets, reps and weight from your routine" color={COLOR} />
+        <Toggle checked={routineOn} onChange={setUseRoutine} label={legacy ? "Kettlebell circuit" : "Kettlebell routine"} sub={legacy ? "What you logged that day" : "Check off sets, reps and weight from your routine"} color={COLOR} />
       )}
 
-      {snapshot && (
-        <KettlebellLog
-          snapshot={snapshot}
-          loading={routine.isLoading}
-          onChange={setKb}
-          onReset={() => setKb(snapshotFrom(routine.data))}
+      {routineOn && legacy && kb && <KettlebellLog snapshot={kb} onChange={setKb} />}
+
+      {routineOn && !legacy && !savedLog && (
+        <div>
+          {draft && (
+            <p className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-gold/15 px-3 text-sm">
+              Picked up where you left off.
+              <button
+                type="button"
+                className="min-h-11 font-semibold underline-offset-4 hover:underline"
+                onClick={() => {
+                  clearDraft(user?.id, date);
+                  setDraft(null);
+                  setChecklists({});
+                  setTime(nowHHMM());
+                }}
+              >
+                Start over
+              </button>
+            </p>
+          )}
+          {routines.isLoading && <div className="h-24 animate-pulse rounded-2xl bg-surface-2" />}
+          {routines.error && !routines.data && <p className="text-sm text-danger">Couldn&apos;t load your routines. Check your connection.</p>}
+          {routines.data && active.length === 0 && (
+            <p className="text-sm text-muted">
+              No routines yet. <Link href="/routines" className="underline">Create one</Link>.
+            </p>
+          )}
+          {active.length > 1 && (
+            <div role="radiogroup" aria-label="Routine" className="flex flex-wrap gap-2">
+              {active.map((r) => (
+                <button key={r.id} type="button" role="radio" aria-checked={r.id === pickedKey} onClick={() => setPickedId(r.id)} className={cx("min-h-11 rounded-xl px-3 text-sm font-semibold transition active:scale-95", r.id === pickedKey ? "bg-gold text-on-gold" : "bg-surface-2")}>
+                  {r.name}
+                  {r.id === todays?.id && <span className="font-normal opacity-80"> · usual day</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {log && (
+        <RoutineChecklist
+          log={log}
+          onChange={(l) => (savedLog ? setSavedLog(l) : setChecklists((c) => ({ ...c, [l.routine_id]: l })))}
         />
+      )}
+      {log && !savedLog && (
+        <Link href="/routines" className="-mt-2 min-h-11 content-center text-center text-sm text-muted underline-offset-4 hover:underline">
+          Edit routines
+        </Link>
       )}
 
       <Field label="Notes">{(id) => <Textarea id={id} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="How'd it go?" />}</Field>
@@ -191,8 +260,8 @@ function WorkoutForm({
   );
 }
 
-function KettlebellLog({ snapshot, loading, onChange, onReset }: { snapshot: KbSnapshot; loading: boolean; onChange: (s: KbSnapshot) => void; onReset: () => void }) {
-  if (loading) return <div className="h-24 animate-pulse rounded-2xl bg-surface-2" />;
+/** Editor for workouts logged before routines existed. */
+function KettlebellLog({ snapshot, onChange }: { snapshot: KbSnapshot; onChange: (s: KbSnapshot) => void }) {
   const setSets = (n: number) => {
     const sets = Math.max(1, Math.min(20, n));
     onChange({
@@ -217,11 +286,6 @@ function KettlebellLog({ snapshot, loading, onChange, onReset }: { snapshot: KbS
           </button>
         </div>
       </div>
-      {snapshot.exercises.length === 0 && (
-        <p className="text-sm text-muted">
-          Your routine is empty. <Link href="/settings#routine" className="underline">Add exercises</Link>.
-        </p>
-      )}
       <div className="flex flex-col gap-3">
         {snapshot.exercises.map((e, i) => (
           <div key={i} className="flex flex-col gap-1.5">
@@ -261,14 +325,6 @@ function KettlebellLog({ snapshot, loading, onChange, onReset }: { snapshot: KbS
             </div>
           </div>
         ))}
-      </div>
-      <div className="mt-3 flex justify-between text-xs text-muted">
-        <button type="button" onClick={onReset} className="min-h-9 underline-offset-4 hover:underline">
-          Reset to routine
-        </button>
-        <Link href="/settings#routine" className="min-h-9 content-center underline-offset-4 hover:underline">
-          Edit routine
-        </Link>
       </div>
     </div>
   );

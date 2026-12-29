@@ -18,7 +18,8 @@ export type Table =
   | "water_entries"
   | "progress_photos"
   | "water_containers"
-  | "kb_routines"
+  | "kb_routines" // no longer written; kept so changes queued by an older version still send
+  | "routines"
   | "books"
   | "celebrations_seen"
   | "members"

@@ -15,7 +15,8 @@ import {
   type QueuedOp,
 } from "./outbox";
 import { applyToChallengeData, applyToList, emptyChallengeData, type ChallengeData } from "./overlay";
-import type { Book, Challenge, FoodFavorite, KbRoutine, NutritionSettings, WaterContainer } from "./types";
+import type { Book, Challenge, FoodFavorite, NutritionSettings, Routine, WaterContainer } from "./types";
+import type { HistoryRow } from "./routines";
 
 // ---------------------------------------------------------------------------
 // Auth
@@ -233,16 +234,38 @@ export function useBooks() {
   );
 }
 
-export const routineKey = ["list", "kb_routines"] as const;
-export function useRoutine() {
+export const routinesKey = ["list", "routines"] as const;
+/** This person's routines, archived ones included, in their chosen order. */
+export function useRoutines() {
   const { user } = useAuth();
-  const r = useTable<KbRoutine & Record<string, unknown>>(
-    "kb_routines",
-    routineKey,
-    () => supabase().from("kb_routines").select("*"),
+  const r = useTable<Routine & Record<string, unknown>>(
+    "routines",
+    routinesKey,
+    () => supabase().from("routines").select("*"),
     !!user,
   );
-  return { ...r, data: r.data ? (r.data[0] ?? null) : undefined };
+  const data = useMemo(
+    () => r.data?.slice().sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at)) as Routine[] | undefined,
+    [r.data],
+  );
+  return { ...r, data };
+}
+
+/** Every workout with exercise detail, across all challenges, newest first. */
+export function useExerciseLogs() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["list", "exercise_logs"],
+    enabled: !!user,
+    queryFn: () =>
+      unwrap(
+        supabase()
+          .from("workouts")
+          .select("id, started_at, kb_snapshot, routine_log")
+          .or("kb_snapshot.not.is.null,routine_log.not.is.null")
+          .order("started_at", { ascending: false }),
+      ) as Promise<HistoryRow[]>,
+  });
 }
 
 export const favoritesKey = ["list", "food_favorites"] as const;

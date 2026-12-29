@@ -82,6 +82,7 @@ try {
     ["snacks", { day_id: dayId, nutrition }],
     ["food_favorites", { name: "x", nutrition }],
     ["nutrition_settings", { calorie_target: 2000 }],
+    ["routines", { name: "secret routine" }],
   ] as const) {
     const r = await A.c.from(t).insert(row);
     check(`A writes own ${t}`, !r.error, r.error);
@@ -92,7 +93,7 @@ try {
   check("non-member cannot claim an estimate", !!(await Cx.c.rpc("claim_estimate")).error);
 
   // --- B tries to read A ------------------------------------------------------
-  for (const t of ["challenges", "days", "water_entries", "progress_photos", "water_containers", "kb_routines", "members", "snacks", "food_favorites", "nutrition_settings", "estimate_usage"]) {
+  for (const t of ["challenges", "days", "water_entries", "progress_photos", "water_containers", "kb_routines", "routines", "members", "snacks", "food_favorites", "nutrition_settings", "estimate_usage"]) {
     const r = await B.c.from(t).select("*").eq("user_id", A.id);
     check(`B cannot read A's ${t}`, !r.error && r.data?.length === 0, r.data ?? r.error);
   }
@@ -117,6 +118,11 @@ try {
   check("B cannot add a day to A's challenge", !!hijack.error, hijack);
   const upsertSteal = await B.c.from("days").upsert({ id: dayId, challenge_id: ch.data.id, date: "2026-11-30", day_number: 1, mood: "x" });
   check("B cannot overwrite A's day via upsert", !!upsertSteal.error, upsertSteal);
+  const rUpd = await B.c.from("routines").update({ name: "hacked" }).eq("user_id", A.id).select();
+  check("B cannot update A's routines", !rUpd.error && rUpd.data?.length === 0, rUpd);
+  const rDel = await B.c.from("routines").delete().eq("user_id", A.id).select();
+  check("B cannot delete A's routines", !rDel.error && rDel.data?.length === 0, rDel);
+  check("B cannot plant a routine in A's account", !!(await B.c.from("routines").insert({ user_id: A.id, name: "x" })).error);
   const codes = await B.c.from("invite_codes").select("*");
   check("B cannot read invite codes", !!codes.error || codes.data?.length === 0, codes);
 
