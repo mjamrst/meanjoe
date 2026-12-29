@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-29 (Film room: full-screen comparison)_
+_Last updated: 2026-12-29 (Save image confirmed on iPhone)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -160,8 +160,8 @@ Ask Claude before doing any of these:
 - **Quick days have no calorie numbers.** Days checked off in Quick view show as blank in the 7-day averages, and the "all three meal photos" badge only comes from Detailed days. A day you fast through breakfast can't earn that badge, since there's no breakfast photo.
 - **7-day averages skip blank days** and leave out today, since it isn't over. The weight trend does include today's weigh-in.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
-- **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, the reduced-motion setting, and saving a comparison image.
-- **Tested on a real iPhone:** opening a photo full screen and double-tap zoom (checked 2026-12-15).
+- **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
+- **Tested on a real iPhone:** opening a photo full screen and double-tap zoom (checked 2026-12-15), and saving a comparison image from Film room (checked 2026-12-29).
 - **Days you haven't opened on a phone aren't available offline** (you'll see a "Rain delay" page). Today always works.
 - **A saved timezone that's barely used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended. The saved zone is used only to decide when the daily estimate limit resets.
 - **Vercel's own settings say "Other"** for the framework, but a file in the code (`vercel.json`) overrides that to Next.js. This is harmless, but don't change the framework setting in the dashboard.
