@@ -3,14 +3,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth, useExerciseLogs, useRoutines } from "@/lib/data";
 import type { DayActions } from "@/lib/day-actions";
-import { formatTime, isoToLocalHHMM, localDateTimeToISO } from "@/lib/dates";
+import { formatTime, isoToLocalHHMM, localDateTimeToISO, todayIn } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import { buildLog, finalizeLog, routineForDay, setTotals } from "@/lib/routines";
 import type { WorkoutStatus } from "@/lib/rules";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/workout-draft";
-import { WORKOUT_TYPES, type KbSnapshot, type RoutineLog, type Workout, type WorkoutType } from "@/lib/types";
+import { WORKOUT_TYPES, type KbSnapshot, type Routine, type RoutineLog, type Workout, type WorkoutType } from "@/lib/types";
 import { Button, CheckIcon, cx, DumbbellIcon, Field, Input, PlusIcon, Segmented, Sheet, Textarea, Toggle, TrashIcon } from "../ui";
 import { RoutineChecklist } from "../routines/routine-checklist";
+import { useWorkoutHost } from "../workout/workout-host";
 import { CategoryCard } from "./category-card";
 
 const COLOR = "var(--c-workouts)";
@@ -18,6 +19,7 @@ const TYPE_LABEL: Record<WorkoutType, string> = { walk: "Walk", run: "Run", bike
 
 export function WorkoutsCard({ date, workouts, status, actions }: { date: string; workouts: Workout[]; status: WorkoutStatus; actions: DayActions }) {
   const [editing, setEditing] = useState<Workout | "new" | null>(null);
+  const host = useWorkoutHost();
   const checks = [
     { ok: status.checks.twoLong, label: "Two 45-minute workouts" },
     { ok: status.checks.spaced, label: "Started 3+ hours apart" },
@@ -66,6 +68,16 @@ export function WorkoutsCard({ date, workouts, status, actions }: { date: string
             date={date}
             initial={editing === "new" ? null : editing}
             suggestOutdoor={!workouts.some((w) => w.outdoor)}
+            onStart={
+              // The timer logs what's happening now, so it's only offered on today.
+              editing === "new" && date === todayIn()
+                ? async (routine, outdoor) => {
+                    const day = await actions.dayRef();
+                    setEditing(null);
+                    host.setUp({ routine, outdoor, day });
+                  }
+                : undefined
+            }
             onSave={async (w) => {
               await actions.saveWorkout(w);
               setEditing(null);
@@ -99,12 +111,14 @@ function WorkoutForm({
   date,
   initial,
   suggestOutdoor,
+  onStart,
   onSave,
   onDelete,
 }: {
   date: string;
   initial: Workout | null;
   suggestOutdoor: boolean;
+  onStart?: (r: Routine, outdoor: boolean) => Promise<void>;
   onSave: (w: Omit<Workout, "day_id" | "user_id" | "created_at">) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
@@ -233,6 +247,12 @@ function WorkoutForm({
               ))}
             </div>
           )}
+        </div>
+      )}
+      {onStart && picked && log && !savedLog && picked.exercises.length > 0 && (
+        <div className="text-center">
+          <Button type="button" size="lg" className="min-h-16 w-full text-lg" onClick={() => void onStart(picked, outdoor)}>Start workout</Button>
+          <p className="mt-1 text-xs text-muted">Guided timer. Or check off the boxes yourself below.</p>
         </div>
       )}
       {log && (

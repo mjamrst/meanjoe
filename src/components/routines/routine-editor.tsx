@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { blankExercise, WEEKDAYS } from "@/lib/routines";
+import { DEFAULT_ROUND_REST } from "@/lib/workout-mode";
 import type { Routine, RoutineExercise } from "@/lib/types";
 import { ArrowDownIcon, ArrowUpIcon, Button, Card, cx, Field, Input, PlusIcon, Segmented, Textarea, TrashIcon } from "../ui";
 import { Stepper } from "./stepper";
+import { SecondsInput, TimingFields } from "./timing-fields";
 
 export function RoutineEditor({ initial, isNew, onSave, onDelete, onClose }: { initial: Routine; isNew: boolean; onSave: (r: Routine) => Promise<void>; onDelete: () => Promise<void>; onClose: () => void }) {
   const [draft, setDraft] = useState(initial);
@@ -53,7 +55,12 @@ export function RoutineEditor({ initial, isNew, onSave, onDelete, onClose }: { i
             <Stepper value={draft.rounds} label="rounds" onChange={(rounds) => set({ rounds })} />
           </div>
         )}
-        <Field label={circuit ? "Rest between rounds" : "Rest"}>{(id) => <Input id={id} maxLength={120} value={draft.rest} onChange={(e) => set({ rest: e.target.value })} placeholder={circuit ? "75–90 sec" : "45–75 sec"} />}</Field>
+        {circuit && (
+          <Field label="Timer: rest between rounds (seconds)" hint="Used by Workout Mode">
+            {(id) => <SecondsInput id={id} value={draft.round_rest_sec} placeholder={String(DEFAULT_ROUND_REST)} onChange={(round_rest_sec) => set({ round_rest_sec })} />}
+          </Field>
+        )}
+        <Field label="Rest note" hint="A reminder shown on the checklist">{(id) => <Input id={id} maxLength={120} value={draft.rest} onChange={(e) => set({ rest: e.target.value })} placeholder={circuit ? "75–90 sec" : "45–75 sec"} />}</Field>
         <div role="group" aria-label="Usual day">
           <p className="mb-1.5 text-sm font-medium">Usual day <span className="font-normal text-muted">(optional)</span></p>
           <div className="grid grid-cols-7 gap-1">
@@ -86,6 +93,7 @@ export function RoutineEditor({ initial, isNew, onSave, onDelete, onClose }: { i
                 <Field label="Weight">{(id) => <Input id={id} maxLength={80} value={e.weight} onChange={(ev) => patch(i, { weight: ev.target.value })} placeholder="35 lb" />}</Field>
               </div>
               <Field label="Cue">{(id) => <Input id={id} maxLength={200} value={e.cue} onChange={(ev) => patch(i, { cue: ev.target.value })} placeholder="Optional reminder" />}</Field>
+              <TimingFields exercise={e} kind={draft.kind} onChange={(p) => patch(i, p)} />
               <div className="flex justify-end gap-1">
                 <Button size="sm" className="min-h-11" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move exercise ${i + 1} up`}><ArrowUpIcon className="size-4" /></Button>
                 <Button size="sm" className="min-h-11" variant="ghost" disabled={i === draft.exercises.length - 1} onClick={() => move(i, 1)} aria-label={`Move exercise ${i + 1} down`}><ArrowDownIcon className="size-4" /></Button>

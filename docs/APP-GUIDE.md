@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-29 (Big Board added to the shared-project notes)_
+_Last updated: 2026-12-29 (Workout Mode)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -38,6 +38,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | `src/components/` | The building blocks of each screen. ("Component" just means a reusable piece of a screen.) |
 | `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. Inside the Diet card: `diet-summary.tsx` (calories, protein, targets), `snacks.tsx`, and `nutrition-panel.tsx` (estimate, edit, favorites). The weigh-in box lives in `photo-card.tsx`. |
 | `src/components/routines/` | The Routines screen (opened from Playbook): the list, the routine editor, the exercise progress chart, and `routine-checklist.tsx`, the set boxes you tap while logging. |
+| `src/components/workout/` | Workout Mode, the full-screen guided timer: `workout-setup.tsx` (start screen), `workout-runner.tsx` (the timer itself), `workout-summary.tsx` (the finish) and `workout-host.tsx` (keeps it open and offers Resume). |
 | `src/components/progress/` | The Week, Month and Season views. `nutrition-week.tsx` is the 7-day averages and weight trend on Week. |
 | `src/components/photos/`, `passages/` | Film room and Passages. `photos/compare-viewer.tsx` is the full-screen before-and-after view. |
 | `src/components/settings-screen.tsx` | Playbook (settings). |
@@ -50,11 +51,12 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | `src/lib/nutrition.ts` | Calorie math: daily totals, calories left, 7-day averages, weight trend. Kept apart from the rules and badges on purpose. |
 | `src/app/api/estimate/`, `src/lib/estimate-server.ts` | The estimate service that runs on Vercel, including which AI model is used and its instructions. |
 | `src/lib/routines.ts` | Routine logic: building the checklist, saving a copy of what you did, and exercise history. Kept apart from the rules and badges on purpose. |
+| `src/lib/workout-mode.ts` | Workout Mode's timing rules: step order, rests, holds, pausing and defaults. `workout-audio.ts` has the tones, `keep-awake.ts` keeps the screen on, `workout-store.ts` saves your place. |
 | `src/lib/outbox.ts` | The save queue that holds logs made offline until they're sent. |
 | `src/app/globals.css` | Colors, theme and animations. |
 | `src/proxy.ts` | The doorman: sends signed-out visitors to the login screen. |
 | `supabase/migrations/` | The database blueprint. A "migration" is a recorded, step-by-step change to the database's structure. |
-| `supabase/seeds/` | One-off data loaders that never run on their own. `kettlebell_routines.sql` loads the four kettlebell routines into one account; whoever runs it fills in the email at that moment. |
+| `supabase/seeds/` | One-off data loaders that never run on their own. `kettlebell_routines.sql` loads the four kettlebell routines into one account and `kettlebell_timing.sql` adds their timer settings; whoever runs them fills in the email at that moment. |
 | `public/sw.js` | The service worker, a helper that lets the app open offline. |
 | `scripts/` | One-off tools: the privacy test (`rls-test`) and the app-icon maker. |
 | `*.test.ts` files | Automatic checks that the rules, badges and stats still work. |
@@ -72,6 +74,8 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | Workout types (Walk, Run, Bike, Weights, Hybrid) | The list is in `src/lib/types.ts` and the labels in `workouts-card.tsx`, but the database also has its own list of allowed types. Adding or renaming a type needs a database change too, so ask Claude for the whole thing. Kettlebell routines are a switch inside Weights. |
 | Your workout routines | In the app: **Playbook → Workout routines**. Add, edit, reorder, duplicate, archive or delete them there; no code needed. See section 8. |
 | How routines look or work | `src/components/routines/` for the screens, `src/lib/routines.ts` for the logic. |
+| Rest times, holds and groups in Workout Mode | In the app: open a routine and tap **Timer** under an exercise. The defaults for blank settings are at the top of `src/lib/workout-mode.ts`. See section 9. |
+| Workout Mode's sounds and flash colors | Tones in `src/lib/workout-audio.ts`, flash words and colors in `workout-runner.tsx`. |
 | Default routine ("Original circuit") and water containers for new people | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
 | Badges, milestones, streak trophies | `src/lib/badges.ts` |
 | Celebration animations | `celebration.tsx` for the content, `globals.css` for the motion, `components/day/category-card.tsx` for the glow when a card is finished |
@@ -172,6 +176,33 @@ Ask Claude before doing any of these:
 
 ---
 
+## 9. Workout Mode (the guided timer)
+
+**Starting it.** Today → Workouts → Log workout → Weights → pick a routine → **Start workout**. It's only offered on today, since it times what you're doing now. The checklist is still there underneath for ticking boxes by hand.
+
+**What it does.** It shows one thing at a time and runs every rest, hold and minute for you. You can pause, go back a step, skip, or end early. **Leave** pauses it and takes you back to the app.
+
+**Timer settings, per exercise** (Playbook → Workout routines → open one → **Timer**):
+
+- **Rest after each set.** Blank means 60 seconds, or none between moves in a circuit.
+- **Timed hold**, with a minimum and maximum. Blank is worked out from the target, so "30–45 seconds" is already a timed hold.
+- **Per side** runs the hold twice, with 5 seconds to switch. The shorter side is what gets logged.
+- **Every minute on the minute** starts one set at the top of each minute. The number of sets is the number of minutes.
+- **Group** (A to D). Exercises with the same letter are done back to back as rounds, and the rest comes after the round.
+- **Rest between rounds**, for circuits, is on the routine itself. Blank means 80 seconds.
+
+**Finishing.** The summary fills in your real workout time, and you can change the minutes before logging. **Under 45 minutes doesn't count toward the day**, so add your ride's minutes if you're counting them together. It saves the same kind of copy the checklist does. The confetti is just for fun and isn't connected to badges.
+
+**If the phone locks, reloads or closes the app.** The timer goes by the real clock, so it's still right when you come back. Reopen the app and tap **Resume workout**. If you were gone more than two minutes after a reload, that time counts as a pause. The workout is kept only on that phone until you log it.
+
+**Sound on iPhone.** By default the tones follow the silent switch, so **on silent you won't hear them**, but your music should keep playing. "Play even on silent" on the start screen gets past the switch, but may pause music from other apps. Every sound also flashes the whole screen. iPhones don't allow vibration from web apps.
+
+**Keeping the screen on.** This works in Safari, and from the Home Screen icon on iOS 18.4 or newer. If the phone refuses (Low Power Mode can cause that), a backup is used and a note appears at the top of the timer.
+
+**Privacy.** Timer settings are part of the routine, so the same rule applies: only you can see or change them.
+
+---
+
 ## Worth knowing
 
 - **Every push to `main` goes live.** That includes edits made directly on github.com, so treat `main` as the live site. Changes pushed to any other branch get a private preview link instead of going live. Previews still use the real database, so anything you log there is real data.
@@ -185,7 +216,7 @@ Ask Claude before doing any of these:
 - **Quick days have no calorie numbers.** Days checked off in Quick view show as blank in the 7-day averages, and the "all three meal photos" badge only comes from Detailed days. A day you fast through breakfast can't earn that badge, since there's no breakfast photo.
 - **7-day averages skip blank days** and leave out today, since it isn't over. The weight trend does include today's weigh-in.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
-- **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
+- **Not tested on a real iPhone yet:** Workout Mode's sound, silent switch and screen-stays-on, the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
 - **Tested on a real iPhone:** opening a photo full screen and double-tap zoom (checked 2026-12-15), and saving a comparison image from Film room (checked 2026-12-29).
 - **Days you haven't opened on a phone aren't available offline** (you'll see a "Rain delay" page). Today always works.
 - **A saved timezone that's barely used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended. The saved zone is used only to decide when the daily estimate limit resets.

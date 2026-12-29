@@ -13,7 +13,7 @@ export function blankExercise(): RoutineExercise {
 
 export function blankRoutine(position: number): Routine {
   return {
-    id: newId(), name: "", note: "", kind: "straight", rounds: 3, rest: "", weekday: null, position,
+    id: newId(), name: "", note: "", kind: "straight", rounds: 3, rest: "", round_rest_sec: null, weekday: null, position,
     exercises: [blankExercise()], archived_at: null, created_at: new Date().toISOString(),
   };
 }
@@ -28,7 +28,7 @@ export function duplicateRoutine(r: Routine, position: number): Routine {
 /** The whole row, minus fields the database owns. Upserts need every required column. */
 export function routineRow(r: Routine): Record<string, unknown> {
   return {
-    id: r.id, name: r.name, note: r.note, kind: r.kind, rounds: r.rounds, rest: r.rest, weekday: r.weekday,
+    id: r.id, name: r.name, note: r.note, kind: r.kind, rounds: r.rounds, rest: r.rest, round_rest_sec: r.round_rest_sec ?? null, weekday: r.weekday,
     position: r.position, exercises: r.exercises, archived_at: r.archived_at, created_at: r.created_at,
   };
 }
@@ -61,6 +61,12 @@ export function countUnit(target: string): CountUnit | null {
 export function suggestedCount(target: string): number | null {
   const m = COUNT.exec(target);
   return m && !m[2] ? Number(m[1]) : null;
+}
+
+/** The low and high numbers in a target: "30–45 seconds" is [30, 45], "10 reps" is [10, 10]. */
+export function targetRange(target: string): [number, number] | null {
+  const m = COUNT.exec(target);
+  return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null;
 }
 
 export function countPlaceholder(target: string): string {

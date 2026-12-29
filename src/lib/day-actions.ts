@@ -27,6 +27,8 @@ export function useDayActions(challenge: Challenge, date: string, bundle: DayBun
   }
 
   return {
+    /** The day this screen is about, for Workout Mode to save to later. */
+    dayRef: base,
     async patchDay(patch: Patch) {
       await write([{ op: { kind: "upsert", table: "days", row: { ...(await base()), ...patch } }, cacheKey: key }]);
     },

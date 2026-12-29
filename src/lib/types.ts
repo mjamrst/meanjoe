@@ -58,6 +58,19 @@ export interface RoutineExercise {
   /** free text: "35 lb", "two 35s", "bodyweight" */
   weight: string;
   cue: string;
+  // Workout Mode timing. All optional: blank means "work it out" (see timingOf in workout-mode.ts).
+  /** seconds of rest after each set */
+  rest_sec?: number | null;
+  /** counted by the clock instead of by reps */
+  timed?: boolean | null;
+  hold_min?: number | null;
+  hold_max?: number | null;
+  /** a timed hold runs once per side */
+  per_side?: boolean | null;
+  /** every minute on the minute: one set at the top of each minute */
+  emom?: boolean | null;
+  /** exercises sharing a letter are done back to back as rounds */
+  group?: string | null;
 }
 
 /** A person's own workout plan. Private to them (enforced by the database). */
@@ -69,6 +82,8 @@ export interface Routine {
   kind: RoutineKind;
   rounds: number;
   rest: string;
+  /** circuits: seconds between rounds; null = default */
+  round_rest_sec?: number | null;
   /** usual day, 0 = Sunday; null = no usual day */
   weekday: number | null;
   position: number;

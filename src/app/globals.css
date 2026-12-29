@@ -74,6 +74,26 @@
   color-scheme: dark;
 }
 
+/* Workout Mode is always dark and high contrast, whatever the app's theme. */
+.mj-night {
+  --bg: #0c0c0d;
+  --surface: #1c1c20;
+  --surface-2: #2a2a30;
+  --text: #ffffff;
+  --muted: #cfcbbf;
+  --border: #3a3a41;
+  --gold: #ffb81c;
+  --gold-strong: #ffc94d;
+  --on-gold: #15140f;
+  --danger: #ff6b5e;
+  --ok: #3ccf7a;
+  --c-workouts: #ffb81c;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

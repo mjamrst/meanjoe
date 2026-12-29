@@ -64,24 +64,7 @@ export function Celebration({ data, onClose }: { data: CelebrationData; onClose:
       onClick={onClose}
       className="animate-fade fixed inset-0 z-50 grid place-items-center overflow-hidden bg-bg/85 p-6 backdrop-blur-sm"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        {Array.from({ length: pieces }, (_, i) => (
-          <span
-            key={i}
-            className="confetti-piece"
-            style={
-              {
-                left: `${(i * 37) % 100}%`,
-                background: COLORS[i % COLORS.length],
-                "--delay": `${((i * 53) % 20) * 0.03}s`,
-                "--dur": `${1.4 + ((i * 17) % 10) * 0.08}s`,
-                "--drift": `${((i * 29) % 61) - 30}px`,
-                "--spin": `${360 + ((i * 41) % 4) * 180}deg`,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </div>
+      <Confetti pieces={pieces} />
 
       <div className="relative flex max-w-sm flex-col items-center text-center">
         {data.kind !== "day" && (
@@ -142,6 +125,30 @@ export function Celebration({ data, onClose }: { data: CelebrationData; onClose:
         )}
         <p className="mt-2 text-xs text-muted">Tap anywhere to skip</p>
       </div>
+    </div>
+  );
+}
+
+/** Falling confetti. Decorative; hidden when reduced motion is on. */
+export function Confetti({ pieces }: { pieces: number }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: pieces }, (_, i) => (
+        <span
+          key={i}
+          className="confetti-piece"
+          style={
+            {
+              left: `${(i * 37) % 100}%`,
+              background: COLORS[i % COLORS.length],
+              "--delay": `${((i * 53) % 20) * 0.03}s`,
+              "--dur": `${1.4 + ((i * 17) % 10) * 0.08}s`,
+              "--drift": `${((i * 29) % 61) - 30}px`,
+              "--spin": `${360 + ((i * 41) % 4) * 180}deg`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
     </div>
   );
 }

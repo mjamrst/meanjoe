@@ -5,6 +5,7 @@ import { createContext, use, useEffect, type ReactNode } from "react";
 import { useActiveChallenge, useAuth, useMember, useOutbox } from "@/lib/data";
 import { retryFailed, discardFailed } from "@/lib/outbox";
 import type { Challenge } from "@/lib/types";
+import { ResumeWorkoutBanner } from "./workout/workout-host";
 import { Button, CalendarIcon, CloudOffIcon, cx, ErrorState, GearIcon, GridIcon, HomeIcon, LoadingScreen, Spinner, WeekIcon } from "./ui";
 
 const ChallengeContext = createContext<Challenge | null>(null);
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ChallengeContext value={challenge.data ?? null}>
       <div className="mx-auto min-h-dvh max-w-xl pt-safe">
         <SyncBanner />
+        <ResumeWorkoutBanner />
         <main className={cx("px-4", showNav ? "pb-28" : "pb-10")}>{children}</main>
         {showNav && <BottomNav path={path} />}
       </div>
