@@ -30,6 +30,8 @@ export interface DayRow {
   no_alcohol: boolean;
   /** quick check-off: "stuck to the plan today"; an alternative to logging every meal */
   diet_followed?: boolean;
+  /** intermittent fasting: skipped breakfast on purpose; counts as breakfast in the diet rule */
+  breakfast_fasted?: boolean;
   reading_done: boolean;
   pages_read: number | null;
   book_id: string | null;

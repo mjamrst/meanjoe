@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-23 (Diet card: Quick and Detailed views)_
+_Last updated: 2026-12-29 (Diet card: breakfast fasting)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -65,7 +65,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 |---|---|
 | Wording, labels, button text | In the file for that screen or card (see section 2). Just name the screen and quote the text. Celebration lines like "Ball game." are in `celebration.tsx`. |
 | Colors, fonts, overall look | `src/app/globals.css` for colors (light and dark). Fonts are set in `src/app/layout.tsx`. |
-| Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, diet checked off or 3 meals logged, plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
+| Daily rules (45-minute workouts, 3 hours apart, 128 oz water, 10 pages, diet checked off or 3 meals logged (a breakfast fast counts as breakfast), plus no alcohol, front and side photo) | `src/lib/rules.ts`. Some of the on-screen wording repeats the numbers, in `workouts-card.tsx` and `rules.ts`. |
 | Workout types (Walk, Run, Bike, Weights, Hybrid) | The list is in `src/lib/types.ts` and the labels in `workouts-card.tsx`, but the database also has its own list of allowed types. Adding or renaming a type needs a database change too, so ask Claude for the whole thing. The kettlebell circuit is a switch inside Weights. |
 | Default kettlebell routine and water containers | These are set inside the database when someone joins, in the setup function in `supabase/migrations/`. Changing them only affects new people. Existing users edit their own in Playbook. |
 | Badges, milestones, streak trophies | `src/lib/badges.ts` |
@@ -78,6 +78,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | Weigh-in (daily weight) | Entered on the Progress photo card (`photo-card.tsx`) and saved on each day as `weight_lb` (pounds). It's optional and doesn't affect whether a day is won. The Week and Month screens show the latest weigh-in in that week or month (`lastWeight` in `src/lib/stats.ts`). |
 | Calorie and protein targets | Each person sets their own in Playbook → Food targets. New people are asked the first time they open the Diet card. |
 | Diet card: Quick and Detailed | The switch at the top of the Diet card (`diet-card.tsx`). **Quick** is one checkmark, "Stuck to the plan today", plus no alcohol. **Detailed** is the full meal, calorie and snack logging. Either way completes Diet, as long as no alcohol is checked. The checkmark is saved on each day as `diet_followed`. Which view you see is remembered on each phone separately, and starts on Quick. |
+| Breakfast fasting | The "Fasted through breakfast" check on the Diet card, in both views (`diet-card.tsx`). It counts as breakfast, so in Detailed you only need lunch and dinner. In Quick it moves Diet partway, and "Stuck to the plan today" still finishes it. The check disappears once you log a breakfast. Saved on each day as `breakfast_fasted`. |
 | Snacks | `snacks.tsx`. Optional, any number a day. They count toward calories but never toward a complete day, streaks or badges. |
 | AI model or its instructions | `src/lib/estimate-server.ts` (`MODEL` and `SYSTEM`). A different model changes the cost per estimate. |
 | The limit of 15 estimates a day | Lives in the database (`claim_estimate`), so nobody can get around it. Changing it needs a database change, plus the number in `nutrition.ts`. |
@@ -155,7 +156,7 @@ Ask Claude before doing any of these:
 - **Calorie numbers are estimates.** They're a guide, not a measurement. Portion size and hidden oil are the usual misses.
 - **Failed estimates count toward the 15.** The limit resets at midnight in the challenge's saved home zone. Re-logging a favorite never counts.
 - **Favorites save the text and numbers, not the photo.** Re-logging one as a meal fills in its notes, so that meal counts as logged.
-- **Quick days have no calorie numbers.** Days checked off in Quick view show as blank in the 7-day averages, and the "all three meal photos" badge only comes from Detailed days.
+- **Quick days have no calorie numbers.** Days checked off in Quick view show as blank in the 7-day averages, and the "all three meal photos" badge only comes from Detailed days. A day you fast through breakfast can't earn that badge, since there's no breakfast photo.
 - **7-day averages skip blank days** and leave out today, since it isn't over. The weight trend does include today's weigh-in.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
 - **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.

@@ -121,6 +121,21 @@ describe("diet", () => {
     expect(dietStatus([], true).missing).toEqual(["Check off your diet"]);
     expect(dietStatus([], false).progress).toBe(0);
   });
+  it("fasting through breakfast counts as breakfast", () => {
+    const rest = [meal("lunch", "p"), meal("dinner", null, "steak")];
+    expect(dietStatus(rest, true, false, true)).toEqual({ done: true, progress: 1, missing: [] });
+    expect(dietStatus(rest, true).missing).toEqual(["Log breakfast"]);
+    expect(dietStatus([meal("lunch", "p")], true, false, true).missing).toEqual(["Log dinner"]);
+  });
+  it("a fast alone is progress, not a finished diet", () => {
+    const s = dietStatus([], false, false, true);
+    expect(s.done).toBe(false);
+    expect(s.progress).toBe(0.25);
+    expect(s.missing).toEqual(["Check off your diet", "Confirm no alcohol"]);
+  });
+  it("a fast plus a logged breakfast counts once", () => {
+    expect(dietStatus([meal("breakfast", "p")], true, false, true).missing).toEqual(["Log lunch", "Log dinner"]);
+  });
 });
 
 describe("reading", () => {

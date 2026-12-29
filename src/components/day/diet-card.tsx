@@ -15,10 +15,17 @@ import { Snacks } from "./snacks";
 const COLOR = "var(--c-diet)";
 const LABEL: Record<MealKind, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
 
-export function DietCard({ date, plan, meals, snacks, activeCalories, noAlcohol, followed, status, actions }: { date: string; plan: string; meals: Meal[]; snacks: Snack[]; activeCalories: number | null; noAlcohol: boolean; followed: boolean; status: CategoryStatus; actions: DayActions }) {
+export function DietCard({ date, plan, meals, snacks, activeCalories, noAlcohol, followed, fasted, status, actions }: { date: string; plan: string; meals: Meal[]; snacks: Snack[]; activeCalories: number | null; noAlcohol: boolean; followed: boolean; fasted: boolean; status: CategoryStatus; actions: DayActions }) {
   const [mode, setMode] = useDietMode();
   const followedRow = (
     <CheckRow checked={followed} onChange={(v) => void actions.patchDay({ diet_followed: v })} label="Stuck to the plan today" sub="Every bite on plan. Zero cheats." color={COLOR} />
+  );
+  // Fasting and eating breakfast are either/or: a breakfast with anything in it hides the
+  // fast, and a fast hides the empty breakfast. If both were saved, show both to fix.
+  const breakfast = meals.find((m) => m.meal === "breakfast");
+  const ateBreakfast = mealLogged(breakfast) || !!breakfast?.nutrition?.items.length;
+  const fastRow = (fasted || !ateBreakfast) && (
+    <CheckRow checked={fasted} onChange={(v) => void actions.patchDay({ breakfast_fasted: v })} label="Fasted through breakfast" sub="Intermittent fasting. Counts as breakfast." color={COLOR} />
   );
   return (
     <CategoryCard id="diet" icon={<PlateIcon className="size-6" />} title="Diet" color={COLOR} status={status} summary="Clean plate club. Zero cheats.">
@@ -30,11 +37,15 @@ export function DietCard({ date, plan, meals, snacks, activeCalories, noAlcohol,
         </p>
       )}
       {mode === "quick" ? (
-        followedRow
+        <>
+          {fastRow}
+          {followedRow}
+        </>
       ) : (
         <>
           <DietSummary totals={dayTotals({ meals, snacks })} active={activeCalories} actions={actions} />
-          {MEALS.map((kind) => (
+          {fastRow}
+          {MEALS.filter((kind) => kind !== "breakfast" || !fasted || ateBreakfast).map((kind) => (
             <MealRow key={kind} kind={kind} meal={meals.find((m) => m.meal === kind)} actions={actions} />
           ))}
           <Snacks date={date} snacks={snacks} actions={actions} />
@@ -44,7 +55,7 @@ export function DietCard({ date, plan, meals, snacks, activeCalories, noAlcohol,
       )}
       <CheckRow checked={noAlcohol} onChange={(v) => void actions.patchDay({ no_alcohol: v })} label="No alcohol today" sub="Not a drop. Not a sip." color={COLOR} />
       <p className="text-xs text-muted">
-        {mode === "quick" ? "Want calories and meal photos? Switch to Detailed. Nothing you logged is lost." : "Log all three meals, or switch to Quick and just check it off."}
+        {mode === "quick" ? "Want calories and meal photos? Switch to Detailed. Nothing you logged is lost." : "Log all three meals (a breakfast fast counts as one), or switch to Quick and just check it off."}
       </p>
     </CategoryCard>
   );
