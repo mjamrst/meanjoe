@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-29 (personal workout routines)_
+_Last updated: 2026-12-29 (Big Board added to the shared-project notes)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -23,7 +23,7 @@ When you open the app on your phone, Vercel sends you the screens, and the scree
 
 The one exception is calorie estimates. Those go through a small piece of the app that runs on Vercel, because it holds the Anthropic key, which must never reach a phone. It sends only that meal or snack's photo and notes. It can't send progress photos: it looks up the photo itself and refuses anything not saved from a meal or snack slot.
 
-**Shared project:** this Supabase project is also used by your other app, **Margins**. Mean Joe keeps all its data in its own section, called the `meanjoe` schema (a schema is like a separate folder inside the database). Login, however, is shared between the two apps.
+**Shared project:** this Supabase project is also used by your two other apps, **Margins** and **Big Board** (your budgeting app). Mean Joe keeps all its data in its own section, called the `meanjoe` schema (a schema is like a separate folder inside the database). Margins has its own section too, called `margins`. Big Board's tables are in the general `public` section, and their names start with `bb_`. Login, however, is shared by all three apps.
 
 ---
 
@@ -128,9 +128,9 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 
 Ask Claude before doing any of these:
 
-- **Anything in Supabase you didn't create for Mean Joe.** The project is shared with Margins. Never delete or edit tables, buckets or functions outside the `meanjoe` schema and the `meanjoe-photos` bucket.
-- **Supabase login settings** (Authentication → URL configuration, email settings, providers). These are shared with Margins, so a change can lock people out of *both* apps.
-- **Deleting a user** in Supabase Authentication. It permanently erases all their Mean Joe logs and photos, and removes them from Margins too.
+- **Anything in Supabase you didn't create for Mean Joe.** The project is shared with Margins and Big Board. Never delete or edit tables, buckets or functions outside the `meanjoe` schema and the `meanjoe-photos` bucket.
+- **Supabase login settings** (Authentication → URL configuration, email settings, providers). These are shared with Margins and Big Board, so a change can lock people out of *all three* apps.
+- **Deleting a user** in Supabase Authentication. It permanently erases all their Mean Joe logs and photos, and removes them and their data from Margins and Big Board too.
 - **The photo bucket's "Public" switch.** It must stay off. Turning it on would make anyone's progress photos viewable by link.
 - **Row Level Security (RLS)** settings on `meanjoe` tables. RLS is the rule that each person sees only their own rows. Turning it off exposes everyone's data.
 - **Editing rows by hand** in the Table Editor. It's easy to break the links between a day and its workouts or meals.
