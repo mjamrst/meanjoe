@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-29 (Diet card: breakfast fasting)_
+_Last updated: 2026-12-29 (Film room: full-screen comparison)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -38,7 +38,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | `src/components/` | The building blocks of each screen. ("Component" just means a reusable piece of a screen.) |
 | `src/components/day/` | The Today screen: one file per category card (workouts, diet, water, reading, photo), plus the missed-day prompt. Inside the Diet card: `diet-summary.tsx` (calories, protein, targets), `snacks.tsx`, and `nutrition-panel.tsx` (estimate, edit, favorites). The weigh-in box lives in `photo-card.tsx`. |
 | `src/components/progress/` | The Week, Month and Season views. `nutrition-week.tsx` is the 7-day averages and weight trend on Week. |
-| `src/components/photos/`, `passages/` | Film room and Passages. |
+| `src/components/photos/`, `passages/` | Film room and Passages. `photos/compare-viewer.tsx` is the full-screen before-and-after view. |
 | `src/components/settings-screen.tsx` | Playbook (settings). |
 | `src/components/photo-viewer.tsx` | The full-screen photo viewer that opens when you tap a meal or progress photo (also used in Film room). |
 | `src/components/celebration.tsx` | The full-screen "Day won" and milestone celebrations. |
@@ -84,6 +84,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | The limit of 15 estimates a day | Lives in the database (`claim_estimate`), so nobody can get around it. Changing it needs a database change, plus the number in `nutrition.ts`. |
 | Active calories | Typed on the Diet card from Apple Health. Shown for reference and never added to the calorie budget. |
 | Tapping a photo | Empty photo slot: tap to add. Filled slot: tap to open full screen (double-tap to zoom in and out; works on iPhone); the small camera button replaces it. See `photo-picker.tsx` and `photo-viewer.tsx`. |
+| Comparing progress photos | In Film room, **Compare** on a Timeline day opens that day full screen next to your earliest photo day (your earliest day opens next to your newest). To pick any two days, use the Compare tab, then **View full comparison**. The earlier day is always Before. Double-tap zooms both photos together. **Save image** makes one picture on the phone and never uploads it. Screen: `compare-viewer.tsx`. Saved picture: `compare-image.ts`. Which days get paired and the "42 days · −8.4 lb" line: `compare.ts`. |
 | Bottom navigation bar | `src/components/app-shell.tsx` |
 | App icon and home-screen name | `scripts/make-icons.mjs` and `src/app/manifest.ts` |
 
@@ -159,7 +160,7 @@ Ask Claude before doing any of these:
 - **Quick days have no calorie numbers.** Days checked off in Quick view show as blank in the 7-day averages, and the "all three meal photos" badge only comes from Detailed days. A day you fast through breakfast can't earn that badge, since there's no breakfast photo.
 - **7-day averages skip blank days** and leave out today, since it isn't over. The weight trend does include today's weigh-in.
 - **Making invite codes needs Claude.** There's no admin screen for creating them or seeing how many uses are left.
-- **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, and the reduced-motion setting.
+- **Not tested on a real iPhone yet:** the camera and photo-library picker, HEIC photos, Add to Home Screen, the reduced-motion setting, and saving a comparison image.
 - **Tested on a real iPhone:** opening a photo full screen and double-tap zoom (checked 2026-12-15).
 - **Days you haven't opened on a phone aren't available offline** (you'll see a "Rain delay" page). Today always works.
 - **A saved timezone that's barely used.** The challenge stores a "home zone", but "today" always follows the phone's current timezone. That's intended. The saved zone is used only to decide when the daily estimate limit resets.

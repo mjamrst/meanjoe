@@ -2,22 +2,15 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useChallengeData } from "@/lib/data";
+import { makePair, pairForDay, type Pair, type Shot } from "@/lib/compare";
 import { dayNumberFor, formatLong } from "@/lib/dates";
 import { usePhotoUrls } from "@/lib/photos";
 import { formatWeight } from "@/lib/stats";
 import type { Challenge, PhotoAngle } from "@/lib/types";
-import { CameraIcon, cx, EmptyState, ErrorState, LoadingScreen, Segmented } from "../ui";
+import { Button, CameraIcon, cx, EmptyState, ErrorState, LoadingScreen, Segmented } from "../ui";
 import { PageHeader, usePickedChallenge } from "../progress/shared";
 import { PhotoViewer } from "../photo-viewer";
-
-interface Shot {
-  date: string;
-  dayNumber: number;
-  mood: string | null;
-  weight: number | null;
-  front: string | null;
-  side: string | null;
-}
+import { CompareViewer } from "./compare-viewer";
 
 export function PhotosView() {
   const { picked, picker } = usePickedChallenge();
@@ -34,6 +27,7 @@ function Film({ challenge }: { challenge: Challenge }) {
   const [tab, setTab] = useState<"timeline" | "compare">("timeline");
   const [focus, setFocus] = useState<string | null>(null);
   const [viewing, setViewing] = useState<Viewing | null>(null);
+  const [pair, setPair] = useState<Pair | null>(null);
 
   const shots = useMemo<Shot[]>(() => {
     if (!cd.data) return [];
@@ -84,13 +78,17 @@ function Film({ challenge }: { challenge: Challenge }) {
               url={photos.url}
               onOpen={setViewing}
               onCompare={(date) => {
+                const p = pairForDay(shots, date);
+                if (p) return setPair(p);
+                // Nothing to put it next to yet: the Compare tab shows what there is.
                 setFocus(date);
                 setTab("compare");
               }}
             />
           ) : (
-            <Compare shots={shots} url={photos.url} initialAfter={focus} onOpen={setViewing} />
+            <Compare shots={shots} url={photos.url} initialAfter={focus} onOpen={setViewing} onFull={setPair} />
           )}
+          <CompareViewer pair={pair} url={photos.url} onChange={setPair} onClose={() => setPair(null)} />
           <PhotoViewer open={!!viewing} onClose={() => setViewing(null)} src={photos.url(viewing?.path)} alt={viewing?.caption ?? "Photo"} caption={viewing?.caption} sub={viewing?.sub} />
         </>
       )}
@@ -168,7 +166,7 @@ function Timeline({ shots, url, onCompare, onOpen }: { shots: Shot[]; url: UrlFn
   );
 }
 
-function Compare({ shots, url, initialAfter, onOpen }: { shots: Shot[]; url: UrlFn; initialAfter: string | null; onOpen: OpenFn }) {
+function Compare({ shots, url, initialAfter, onOpen, onFull }: { shots: Shot[]; url: UrlFn; initialAfter: string | null; onOpen: OpenFn; onFull: (p: Pair) => void }) {
   const [angle, setAngle] = useState<PhotoAngle>("front");
   const withAngle = shots.filter((s) => s[angle]);
   const oldest = withAngle[withAngle.length - 1]?.date ?? null;
@@ -246,6 +244,10 @@ function Compare({ shots, url, initialAfter, onOpen }: { shots: Shot[]; url: Url
             className="mx-auto mt-3 block min-h-11 w-full max-w-[calc(62dvh*0.75)] accent-[var(--gold)]"
           />
         </div>
+      )}
+
+      {before && after && before.date !== after.date && (
+        <Button onClick={() => onFull(makePair(before, after, angle))}>View full comparison</Button>
       )}
     </div>
   );

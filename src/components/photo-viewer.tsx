@@ -27,6 +27,15 @@ export function PhotoViewer({
   /** buttons along the bottom (Replace, Delete…) */
   actions?: ReactNode;
 }) {
+  return (
+    <ViewerDialog open={open} onClose={onClose} label={alt}>
+      {open && <Stage src={src} alt={alt} caption={caption} sub={sub} actions={actions} onClose={onClose} />}
+    </ViewerDialog>
+  );
+}
+
+/** The full-screen black <dialog> shared by the photo and comparison viewers. */
+export function ViewerDialog({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -39,10 +48,10 @@ export function PhotoViewer({
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-label={alt}
+      aria-label={label}
       className="m-0 h-dvh max-h-none w-full max-w-none bg-black p-0 text-white backdrop:bg-black"
     >
-      {open && <Stage src={src} alt={alt} caption={caption} sub={sub} actions={actions} onClose={onClose} />}
+      {children}
     </dialog>
   );
 }
