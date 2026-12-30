@@ -18,7 +18,8 @@ export type HolidayId =
   | "veterans-day"
   | "thanksgiving"
   | "christmas-eve"
-  | "christmas";
+  | "christmas"
+  | "new-years-eve";
 
 export interface Holiday {
   id: HolidayId;
@@ -78,6 +79,7 @@ export const HOLIDAYS: Array<Holiday & { when: (year: number) => string }> = [
   { id: "thanksgiving", name: "Thanksgiving", when: nth(4, THU, 11) },
   { id: "christmas-eve", name: "Christmas Eve", when: on(12, 24) },
   { id: "christmas", name: "Christmas", when: on(12, 25) },
+  { id: "new-years-eve", name: "New Year's Eve", when: on(12, 31) },
 ];
 
 /** The holiday on a "YYYY-MM-DD" date, in any year. */

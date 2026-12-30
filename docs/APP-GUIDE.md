@@ -81,7 +81,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | Celebration animations | `celebration.tsx` for the content, `globals.css` for the motion, `components/day/category-card.tsx` for the glow when a card is finished |
 | Daily view (Today or a past day) | `src/components/day/` |
 | Week, Month, Season views | `src/components/progress/`. The stats math is in `src/lib/stats.ts`. |
-| Holiday graphics on the Month and Season squares | 18 holidays through the year, each with its own small drawing (full list in section 10). Which days count is in `src/lib/holidays.ts`; the drawings are in `src/components/progress/holiday-mark.tsx`. |
+| Holiday graphics on the Month and Season squares | 19 holidays through the year, each with its own small drawing (full list in section 10). Which days count is in `src/lib/holidays.ts`; the drawings are in `src/components/progress/holiday-mark.tsx`. |
 | Login, sign-up, password reset | `src/app/(auth)/` and `src/app/auth/` |
 | Invite codes | Codes live in the database, stored scrambled so they can't be read back. There's no screen for making codes. Ask Claude to create one. |
 | What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
@@ -228,6 +228,7 @@ A small drawing appears in the top left corner of a holiday's square on Month an
 | Thanksgiving | 4th Thursday of November | Turkey |
 | Christmas Eve | Dec 24 | Santa hat |
 | Christmas | Dec 25 | Decorated tree |
+| New Year's Eve | Dec 31 | Clock striking midnight |
 
 If Juneteenth and Father's Day land on the same day (next in 2033), Juneteenth's graphic shows.
 

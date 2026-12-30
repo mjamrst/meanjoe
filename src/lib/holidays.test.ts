@@ -9,8 +9,8 @@ const between = (start: string, days: number) =>
   });
 
 describe("holidayFor", () => {
-  it("finds exactly four holidays in a Dec 1 – Feb 13 season", () => {
-    expect(between("2026-12-01", 75)).toEqual(["2026-12-24 christmas-eve", "2026-12-25 christmas", "2027-01-01 new-years-day", "2027-01-18 mlk-day"]);
+  it("finds exactly five holidays in a Dec 1 – Feb 13 season", () => {
+    expect(between("2026-12-01", 75)).toEqual(["2026-12-24 christmas-eve", "2026-12-25 christmas", "2026-12-31 new-years-eve", "2027-01-01 new-years-day", "2027-01-18 mlk-day"]);
   });
 
   it("puts every holiday on the right day in 2027", () => {
@@ -33,6 +33,7 @@ describe("holidayFor", () => {
       "2027-11-25 thanksgiving",
       "2027-12-24 christmas-eve",
       "2027-12-25 christmas",
+      "2027-12-31 new-years-eve",
     ]);
   });
 

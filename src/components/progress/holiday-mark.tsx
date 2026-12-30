@@ -30,6 +30,14 @@ const ART: Record<HolidayId, ReactNode> = {
       </g>
     </>
   ),
+  // Clock striking midnight
+  "new-years-eve": (
+    <>
+      <circle cx="12" cy="12" r="10.3" fill="#7b4fd6" />
+      <circle cx="12" cy="12" r="7.2" fill="#fff" strokeWidth="1" />
+      <path d="M12 12.5V6.8M12 12.5 10.2 8.6" fill="none" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
   // Firework: colored rays over dark ones, so the outline follows each ray
   "new-years-day": (
     <g fill="none" strokeLinecap="round">
