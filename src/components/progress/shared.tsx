@@ -5,10 +5,12 @@ import { useChallenge } from "../app-shell";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useChallengeData, useChallenges } from "@/lib/data";
 import { formatLong, todayIn } from "@/lib/dates";
+import { holidayFor } from "@/lib/holidays";
 import { bundlesByDate } from "@/lib/overlay";
 import { cellFor, formatWeight, summarize, type DayCell, type DayState, type WeighIn } from "@/lib/stats";
 import type { Challenge } from "@/lib/types";
 import { ChevronIcon, cx } from "../ui";
+import { HolidayMark } from "./holiday-mark";
 
 /** Everything the Week / Month / Season views need for one challenge. */
 export function useSeason(challenge: Challenge) {
@@ -55,6 +57,7 @@ export function stateLabel(c: DayCell, today: string) {
 
 /**
  * A square day tile. Gold = won, red = missed, partial days show a progress bar.
+ * Holidays in the challenge get a small graphic in the top left corner.
  * Links to the day unless it's in the future or outside the challenge.
  */
 export function DayTile({
@@ -78,6 +81,7 @@ export function DayTile({
   const isToday = highlight && cell.date === today;
   const pastIncomplete = cell.state === "partial" && cell.date < today;
   const progress = cell.status?.progress ?? 0;
+  const holiday = cell.state === "outside" ? null : holidayFor(cell.date);
   const style = cx(
     "relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-xl text-sm leading-none transition active:scale-95",
     cell.state === "complete" && "bg-gold font-bold text-on-gold",
@@ -91,7 +95,8 @@ export function DayTile({
   );
   const inner = (
     <>
-      <span>{label}</span>
+      {holiday && <HolidayMark id={holiday.id} className="absolute left-[4%] top-[4%] size-[42%]" />}
+      <span className={cx(holiday && "relative translate-x-1/4", holiday && cell.state !== "partial" && "translate-y-1/4")}>{label}</span>
       {sub && <span className="mt-0.5 text-[10px] font-medium opacity-70">{sub}</span>}
       {cell.state === "partial" && (
         <span className="absolute inset-x-1.5 bottom-1.5 h-1 overflow-hidden rounded-full bg-border">
@@ -100,7 +105,7 @@ export function DayTile({
       )}
     </>
   );
-  const aria = `${cell.dayNumber ? `Day ${cell.dayNumber}, ` : ""}${formatLong(cell.date)}: ${stateLabel(cell, today)}`;
+  const aria = `${cell.dayNumber ? `Day ${cell.dayNumber}, ` : ""}${formatLong(cell.date)}${holiday ? `, ${holiday.name}` : ""}: ${stateLabel(cell, today)}`;
   if (!linkable || cell.state === "future" || cell.state === "outside") return <div className={style} aria-label={aria}>{inner}</div>;
   return (
     <Link href={dayHref(cell.date, today)} className={style} aria-label={aria}>

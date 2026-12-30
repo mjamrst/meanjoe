@@ -1,6 +1,6 @@
 # Mean Joe: How the App Is Put Together
 
-_Last updated: 2026-12-29 (Workout Mode)_
+_Last updated: 2026-12-29 (holiday graphics)_
 
 A plain-English map of the app, for knowing where things live and where to point Claude.
 
@@ -81,6 +81,7 @@ The one exception is calorie estimates. Those go through a small piece of the ap
 | Celebration animations | `celebration.tsx` for the content, `globals.css` for the motion, `components/day/category-card.tsx` for the glow when a card is finished |
 | Daily view (Today or a past day) | `src/components/day/` |
 | Week, Month, Season views | `src/components/progress/`. The stats math is in `src/lib/stats.ts`. |
+| Holiday graphics on the Month and Season squares | 18 holidays through the year, each with its own small drawing (full list in section 10). Which days count is in `src/lib/holidays.ts`; the drawings are in `src/components/progress/holiday-mark.tsx`. |
 | Login, sign-up, password reset | `src/app/(auth)/` and `src/app/auth/` |
 | Invite codes | Codes live in the database, stored scrambled so they can't be read back. There's no screen for making codes. Ask Claude to create one. |
 | What data gets saved and its structure | `supabase/migrations/` (the structure) and `src/lib/types.ts` (the app's description of it). Saving happens in `src/lib/day-actions.ts`. |
@@ -200,6 +201,35 @@ Ask Claude before doing any of these:
 **Keeping the screen on.** This works in Safari, and from the Home Screen icon on iOS 18.4 or newer. If the phone refuses (Low Power Mode can cause that), a backup is used and a note appears at the top of the timer.
 
 **Privacy.** Timer settings are part of the routine, so the same rule applies: only you can see or change them.
+
+---
+
+## 10. Holiday graphics
+
+A small drawing appears in the top left corner of a holiday's square on Month and Season. It only shows on days inside a challenge, so each challenge shows just the holidays it covers. They're decoration and don't affect wins, streaks or badges. The app works out the dates itself every year, including the ones that move.
+
+| Holiday | When | Graphic |
+|---|---|---|
+| New Year's Day | Jan 1 | Firework |
+| MLK Day | 3rd Monday of January | Dove with an olive branch |
+| Valentine's Day | Feb 14 | Heart |
+| Presidents' Day | 3rd Monday of February | Lincoln's top hat |
+| St. Patrick's Day | Mar 17 | Shamrock |
+| Easter | Moves each year | Painted egg |
+| Mother's Day | 2nd Sunday of May | Tulip |
+| Memorial Day | Last Monday of May | Red poppy |
+| Juneteenth | Jun 19 | Star from the Juneteenth flag |
+| Father's Day | 3rd Sunday of June | Necktie |
+| Independence Day | Jul 4 | American flag |
+| Labor Day | 1st Monday of September | Hard hat |
+| Columbus Day / Indigenous Peoples' Day | 2nd Monday of October | Fall leaf |
+| Halloween | Oct 31 | Jack-o'-lantern |
+| Veterans Day | Nov 11 | Service medal |
+| Thanksgiving | 4th Thursday of November | Turkey |
+| Christmas Eve | Dec 24 | Santa hat |
+| Christmas | Dec 25 | Decorated tree |
+
+If Juneteenth and Father's Day land on the same day (next in 2033), Juneteenth's graphic shows.
 
 ---
 
